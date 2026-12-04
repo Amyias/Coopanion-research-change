@@ -1,6 +1,6 @@
 /**
  * Figure packs: the pet's body, as a directory with a `figure.json` manifest. Coo is one, built in
- * (`web/coo/`), and so is the whale maid (`web/whale/`).
+ * (`web/coo/`), and so are the whale maid (`web/whale/`) and Gemini Chan (`web/kitten/`).
  *
  * A pack's code runs only inside the sandboxed figure frame (`web/figure-frame.html`): an opaque
  * origin that may fetch only its own pack's files (an installed pack's), talking to the pet page by `postMessage` alone. The body there is
@@ -51,6 +51,12 @@ export const PACK_NEEDS = ['windows'] as const;
 /** The range of `voice.pitch`, and of `effects.reach` in 256-unit squares. */
 export const VOICE_PITCH = { min: .5, max: 2 } as const;
 export const EFFECTS_REACH_MAX = 2;
+/**
+ * The range of a manifest's `intrinsicScale`, which widens the box the pet page holds the pack's body to
+ * (web/body-host.js BOX_MAX). Under 1 it would only tighten that box, so 1 is the least. The most has no derivation:
+ * at 4 a pack gets, at any size the person sets, the box a kit body has at four times that size.
+ */
+export const INTRINSIC_SCALE = { min: 1, max: 4 } as const;
 /** Most targets a pack declares, and most numbers one of them takes. */
 export const MOVES_MAX = 8;
 export const MOVE_PARAMS_MAX = 2;
@@ -60,10 +66,15 @@ export const DEFAULT_TARGETS = ['left', 'center', 'right', 'cursor'] as const;
 const AUDIO = new Set(['.ogg', '.mp3', '.wav']);
 
 const ID = /^[a-z0-9][a-z0-9-]{0,31}$/;
+/** A body part's id, as the pack's own code names it. */
+const PART_ID = /^[a-z][a-zA-Z0-9_-]{0,31}$/;
 /** Option ids are joined with `-` into `skin.scheme`, so they cannot hold one. */
 const OPTION_ID = /^[a-z0-9]{1,24}$/;
 
 export type Names = Record<string, string>;
+
+/** A part of the body a touch may land on: the id the body reports and its name by language, which the bot reads. */
+export interface PackPart { id: string; name: Names }
 
 export interface FigureAxis {
   id: string;
@@ -143,6 +154,8 @@ export interface FigureManifest {
   presets: FigurePreset[];
   /** The words the bot may use while this body is on: every expression and motion it does. */
   vocab: VocabWord[];
+  /** The parts a touch may name; a touch naming another part is told without one. */
+  parts: PackPart[];
   /** Its own sound files by name; the body asks for them, the page plays them. */
   sounds: Record<string, PackSound>;
   /** `walk`: whether it walks to the default targets of `pet_move_to`. */
@@ -153,6 +166,8 @@ export interface FigureManifest {
   voice: PackVoice;
   /** `reach`: how far past the body's box its effects are drawn, in 256-unit squares at its scale, each side. */
   effects: { reach: number };
+  /** How many times the kit's 256-unit square the body is drawn at; the page lets its box grow that much larger. */
+  intrinsicScale: number;
   bubble?: BubbleTheme;
 }
 
@@ -194,6 +209,19 @@ function bubbleOf(raw: unknown): BubbleTheme | undefined {
 }
 /** A number in [min, max], else `fallback`. */
 const within = (v: unknown, min: number, max: number, fallback: number) => (typeof v === 'number' && v >= min && v <= max ? v : fallback);
+
+/** The parts in `raw`, checked; a string says which one is wrong. */
+function readParts(raw: unknown, t: PackText): PackPart[] | string {
+  if (raw === undefined) return [];
+  if (!Array.isArray(raw)) return t.partsNotArray;
+  const out: PackPart[] = [];
+  for (const [i, p] of (raw as Array<Record<string, unknown>>).entries()) {
+    const name = namesOf(p?.name);
+    if (typeof p?.id !== 'string' || !PART_ID.test(p.id) || !name || out.some((o) => o.id === p.id)) return t.badPart(i);
+    out.push({ id: p.id, name });
+  }
+  return out;
+}
 
 /** The vocabulary in `raw`, checked; a string says what is wrong with it. A word of a kind this version does not know is left out and named in `skipped`. */
 function readVocab(raw: unknown, skipped: string[], t: PackText): VocabWord[] | string {
@@ -339,6 +367,8 @@ export function readManifest(dir: string, builtin = false, skipped: string[] = [
   }
   const vocab = readVocab(raw.vocab, skipped, t);
   if (typeof vocab === 'string') return vocab;
+  const parts = readParts(raw.parts, t);
+  if (typeof parts === 'string') return parts;
   const sounds = readSounds(raw.sounds, dir, skipped, t);
   if (typeof sounds === 'string') return sounds;
   const can = (raw.can ?? {}) as Record<string, unknown>;
@@ -349,10 +379,11 @@ export function readManifest(dir: string, builtin = false, skipped: string[] = [
   if (typeof needs === 'string') return needs;
   const voice = { pitch: within((raw.voice as Record<string, unknown> | undefined)?.pitch, VOICE_PITCH.min, VOICE_PITCH.max, 1) };
   const effects = { reach: within((raw.effects as Record<string, unknown> | undefined)?.reach, 0, EFFECTS_REACH_MAX, 0) };
+  const intrinsicScale = within(raw.intrinsicScale, INTRINSIC_SCALE.min, INTRINSIC_SCALE.max, 1);
   const bubble = bubbleOf(raw.bubble);
   return {
     manifest: MANIFEST_VERSION, api: raw.api as number, id: raw.id, version: typeof raw.version === 'string' ? raw.version : '0.0.0',
-    name, about, entry: raw.entry, export: raw.export, axes, presets, vocab, sounds, can: { walk: can.walk !== false }, moves, needs, voice, effects,
+    name, about, entry: raw.entry, export: raw.export, axes, presets, vocab, parts, sounds, can: { walk: can.walk !== false }, moves, needs, voice, effects, intrinsicScale,
     ...(bubble ? { bubble } : {}),
     ...(typeof raw.author === 'string' ? { author: raw.author } : {}),
     ...(typeof raw.license === 'string' ? { license: raw.license } : {}),
@@ -370,6 +401,7 @@ export interface PackScan { packs: FigurePack[]; problems: PackProblem[] }
 export const BUILTIN_PACKS: ReadonlyArray<{ dir: string; base: string }> = [
   { dir: fileURLToPath(new URL('../web/coo/', import.meta.url)), base: '/web/coo/' },
   { dir: fileURLToPath(new URL('../web/whale/', import.meta.url)), base: '/web/whale/' },
+  { dir: fileURLToPath(new URL('../web/kitten/', import.meta.url)), base: '/web/kitten/' },
 ];
 
 /** The built-in packs and those installed under `roots` (each subdirectory one pack); problems are worded in `language`. */

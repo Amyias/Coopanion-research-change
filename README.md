@@ -23,10 +23,6 @@
 > **Personal modified version**: this repository is a personal fork of Coopanion, **not an official release**, and is not affiliated with Pal-AI-Lab; see [NOTICE](NOTICE) for its origin, license and the list of changes.
 
 <p align="center">
-  <a href="https://trendshift.io/repositories/271755?utm_source=trendshift-badge&amp;utm_medium=badge&amp;utm_campaign=badge-trendshift-271755" target="_blank" rel="noopener noreferrer"><img src="https://trendshift.io/api/badge/trendshift/repositories/271755/daily?language=TypeScript" alt="Pal-AI-Lab%2FCoopanion | Trendshift" width="250" height="55"/></a>
-</p>
-
-<p align="center">
   <a href="https://coo.palailab.org">Website</a> ｜
   <a href="#install">Install</a> ｜
   <a href="#getting-started">Getting Started</a> ｜
@@ -51,7 +47,7 @@ The interface comes in 11 languages: 简体中文, 繁體中文, English, 日本
 - Coo remembers you. What it knows about you is written to `PARTNER.md`, and longer memories are organized by topic and date. When Git is available, every change Coo makes to its text keeps a history; Windows ships with Git, macOS and Linux use the one installed on the system.
 - With your permission, Coo can look at the screen, click, type and switch windows. This is off by default and you decide when it asks first. It pauses as soon as you touch the mouse or keyboard, and talking with the talk key interrupts it.
 - An icon over Coo's head shows when it is thinking, reading files, searching, writing or using the computer.
-- Pick Coo or **DeepSeek Chan**, an animated whale girl with eight vendor color schemes and three outfits. Other figure packs are imported on the Dress up page; see the [figure pack compatibility promise](packages/cortico-world-desktop-pet/README.md#形象包兼容承诺).
+- Pick Coo, **DeepSeek Chan**, an animated whale girl with eight vendor color schemes and three outfits, or **Gemini Chan**, an animated cat girl with five color schemes. Other figure packs are imported on the Dress up page; see the [figure pack compatibility promise](packages/cortico-world-desktop-pet/README.md#形象包兼容承诺).
 - Coo comes in several colors, including Nai Coo and five Cultist Simulator principles, and can wear a hat, animal ears or a halo, headphones, an earring or a bow, glasses and neckwear. The size of the pet, its bubbles and the text can each be adjusted.
 - Ask Coo to remind you at a time of day or in a few minutes, and it sets an alarm.
 - For something new or uncertain, Coo searches the web itself and cites its sources; handed a page, it reads it and also lists the picture addresses the page carries, so one can be brought back. Picture search asks Pixabay first, then Bing's keyless image search when no key is set or nothing is found.
@@ -155,7 +151,7 @@ When the current model takes audio (for example, a Gemini or Doubao connection w
 
 ### Pet menus and click-through
 
-Rest the pointer on Coo to see your hover buttons. Choose up to six in the guide or under **Habits → Behavior**. The choices are typing, voice input, walking, night mode, sounds, hide, click-through, size, transparency, dress up, computer use and My Worlds. Right-click Coo for the same actions plus settings, pause / resume and quit.
+Rest the pointer on Coo to see your hover buttons; a click on Coo puts them away until the pointer leaves Coo and comes back. Choose up to six in the guide or under **Habits → Behavior**. The choices are typing, voice input, walking, night mode, sounds, hide, click-through, size, transparency, dress up, computer use and My Worlds. Right-click Coo for the same actions plus settings, pause / resume and quit.
 
 Hover over **Dress up** to see your favourite looks, then scroll or click to switch. Hover over **Size** or **Transparency** to open its slider. Drag the slider or scroll over its button to adjust it. Click the button to pin the slider while you move across the other buttons. Click it again or click elsewhere to close it. When you resize Coo or switch looks, the button stays under the pointer until you move away. Speech and questions wait while you use these controls. Confirmations appear immediately, and the thinking bubble appears once the controls close.
 
@@ -169,7 +165,7 @@ With click-through on, clicks reach the window beneath Coo while it walks and ta
 
 ### Appearance and sound
 
-Change the figure, colors and accessories on the **Dress up** page, including the accessories' main and accent colors; changes apply right away. Figure packs can be imported from a zip or a folder, or dragged onto the page, and imported packs are uninstalled there too. Import, replacement and uninstall confirmations, progress and errors use the settings window’s shared dialogs. **Size**, under the figures, sets how large Coo is on the desktop; each figure keeps its own size and gets it back when you switch to it again. The previews on **Dress up** and **Start** keep one size.
+Change the figure, colors and accessories on the **Dress up** page, including the accessories' main and accent colors; changes apply right away. Figure packs can be imported from a zip or a folder, or dragged onto the page, and imported packs are uninstalled there too. Import, replacement and uninstall confirmations, progress and errors use the settings window’s shared dialogs. **Size**, under the figures, sets how large Coo is on the desktop; each figure keeps its own size and gets it back when you switch to it again. The previews on **Dress up** and **Start** keep one size whatever this setting, and show a figure too large for them smaller.
 
 The star at the top right of the preview adds the look Coo wears to **Favourite looks**, listed in one row at the top of the page: click one to put it on, drag it to reorder, or rename and delete it. A favourite keeps the size it was saved at and puts it back on with the look; its picture is drawn at that size, with the percentage in its corner. After you pick a favourite and change it, its size included, a save button next to the star writes the change back to it.
 
@@ -219,7 +215,7 @@ Open the settings window from the tray icon or from Coo's right-click menu.
 | Chat | Conversation history, typing, images |
 | World extensions | Installed Worlds, groups and order, the extension market |
 
-In **Usage & cost → By World**, a shared request’s tokens and cost are split among its sources. Each participating World counts one call. Usage without a World source appears under **Unattributed**.
+In **Usage & cost → By World**, a shared request’s tokens and cost are split among its sources. Each participating World counts one call. Usage without a World source appears under **Unattributed**. The usage time series can be split by World at any granularity; call counts cannot, because one call can count for several Worlds.
 
 **Motion** under Habits → Display sets how much the settings window and the pet animate, both at once: High keeps everything; Medium drops bounces and decorative flourishes, and lists that reorder fade instead of sliding; Low keeps only colour changes and the signs that something is under way (spinners, progress bars, thinking dots), and everything else lands at once. It follows the system's reduce-motion setting by default: Low when the system asks for less motion, High otherwise. Coo's own walking is not affected.
 
@@ -374,4 +370,4 @@ Coopanion is assembled from [Cortico](https://github.com/Pal-AI-Lab/Cortico): Co
 
 [AGPL-3.0-or-later](LICENSE), with an additional permission under section 7 to link the Steamworks API libraries that the Steam version loads. Releases up to and including 0.1.10 are MIT. The Cortico framework is MIT and ships as a submodule. Before opening a PR, read [CONTRIBUTING.md](CONTRIBUTING.md); your first contribution needs a signed [Contributor License Agreement](CLA.md).
 
-The DeepSeek Chan artwork (the textures under `packages/cortico-world-desktop-pet/web/whale/`) is not covered by the AGPL; its origin and the vendor logos are described in the [desktop pet World's third-party notices](packages/cortico-world-desktop-pet/THIRD_PARTY_NOTICES.md). Third-party components shipped or downloaded at runtime: Electron (MIT), Cortico (MIT), sherpa-onnx (Apache-2.0), FunASR's SenseVoiceSmall model ([FunASR model license](https://github.com/modelscope/FunASR/blob/main/MODEL_LICENSE), downloaded when needed), OpenAI's Whisper small model (MIT, downloaded when needed), koffi (MIT), jpeg-js (BSD-3-Clause), pnpm (MIT), and on Windows MinGit from Git for Windows (GPL-2.0); model service logos come from [lobe-icons](https://github.com/lobehub/lobe-icons) (MIT; each logo belongs to its company and only identifies the service).
+The DeepSeek Chan and Gemini Chan artwork (the textures under `packages/cortico-world-desktop-pet/web/whale/` and `web/kitten/`) is not covered by the AGPL; its origin and the vendor logos are described in the [desktop pet World's third-party notices](packages/cortico-world-desktop-pet/THIRD_PARTY_NOTICES.md). Third-party components shipped or downloaded at runtime: Electron (MIT), Cortico (MIT), sherpa-onnx (Apache-2.0), FunASR's SenseVoiceSmall model ([FunASR model license](https://github.com/modelscope/FunASR/blob/main/MODEL_LICENSE), downloaded when needed), OpenAI's Whisper small model (MIT, downloaded when needed), koffi (MIT), jpeg-js (BSD-3-Clause), pnpm (MIT), and on Windows MinGit from Git for Windows (GPL-2.0); model service logos come from [lobe-icons](https://github.com/lobehub/lobe-icons) (MIT; each logo belongs to its company and only identifies the service).

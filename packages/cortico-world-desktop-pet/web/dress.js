@@ -21,7 +21,7 @@
  * Text follows the app language (i18n.js): the page's own from its tables, the names of figures, Coo's
  * palettes and accessories, and other packs' picks from the packs' manifests.
  */
-import { ICONS, themeButton } from './ui.js';
+import { ICONS, previewFit, shrinkToBox, themeButton } from './ui.js';
 import { applyText, language, nameIn, t, useLanguage } from './i18n.js';
 import { createSfx } from './sound.js';
 import {
@@ -32,7 +32,8 @@ import { loadBody } from './body-host.js';
 import { fetchLooks, lookAvailable, lookPicture, sameLook, writeLooks } from './looks.js';
 import { dragRow } from './drag-row.js';
 import { SIZE, scaleSlider, sizeEcho } from './scale-slider.js';
-import { restyle, swapIn, swapOut } from './swap-motion.js';
+import { RESTYLE_MS, SWAP_MS, restyle, swapIn, swapOut } from './swap-motion.js';
+import { RESTING_FPS, runFrames } from './frame-loop.js';
 import { announcePainted, dressFloor, glowColor, lightWall, modeButton, setGlow } from './stage.js';
 
 import { bindAppearance, hostDressDialogs } from './appearance.js';
@@ -77,10 +78,18 @@ const ready = useLanguage().then(showText);
 showTheme();
 /** The floor is the stage's bottom 48 pixels, as in a tab (pet.css .floor). */
 const FLOOR = 48;
-const bounds = () => ({ W: preview.clientWidth, H: preview.clientHeight, floorY: preview.clientHeight - FLOOR, S: .5 });
+/** The preview's scale for Coo, whatever the desktop size setting; a larger body is drawn smaller (ui.js `previewFit`). */
+const PREVIEW_S = .5;
+/** The preview's room in pixels; a preview not laid out yet has one pixel. */
+const room = () => Math.max(1, Math.min(preview.clientWidth, preview.clientHeight - FLOOR));
+/** The scale the body in the preview is drawn at, and the pack it was fitted to. */
+let fitS = PREVIEW_S, fitPack = null;
+const fitFor = (pack) => previewFit(PREVIEW_S, room(), pack.intrinsicScale);
+const bounds = (S = fitS) => ({ W: preview.clientWidth, H: preview.clientHeight, floorY: preview.clientHeight - FLOOR, S });
 /** The body in the preview (body-host.js). */
 let body = null;
-new ResizeObserver(() => body?.set({ bounds: bounds() })).observe(preview);
+let motionChoice = 'system';
+new ResizeObserver(() => { if (fitPack) fitS = fitFor(fitPack); body?.set({ bounds: bounds() }); }).observe(preview);
 const local = (e) => { const r = preview.getBoundingClientRect(); return { x: e.clientX - r.left, y: e.clientY - r.top, t: e.timeStamp }; };
 preview.addEventListener('pointerdown', (e) => { const p = local(e); body?.pointer('down', p); if (body?.hit(p)) preview.setPointerCapture(e.pointerId); });
 preview.addEventListener('pointermove', (e) => body?.pointer('move', local(e)));
@@ -104,6 +113,11 @@ loadPacks();
 let wanted = null, loading = null;
 /** The look last put on the preview's body, so only a change is animated. */
 let shownLook = null;
+/** The pet window's frame rate settings, which the preview draws by; the resting rate until the World's `init` brings them. */
+const rates = { frameRate: RESTING_FPS, lockFrameRate: false };
+/** Until when (performance.now(), ms) the preview draws at the moving rate though the body stands: a switch is under way. */
+let smoothUntil = -Infinity;
+const smoothFor = (ms) => { smoothUntil = Math.max(smoothUntil, performance.now() + ms); };
 // a pack that will not load or breaks previews as Coo, as on the desktop
 function previewFailed(id, err) {
   console.error(err);
@@ -117,7 +131,7 @@ async function showFigure(s) {
       body.set({ skin: s });
       // another look of the figure shown: a dip, as on the desktop
       const look = JSON.stringify(s);
-      if (shownLook && look !== shownLook) restyle(body, preview);
+      if (shownLook && look !== shownLook) { restyle(body, preview); smoothFor(RESTYLE_MS); }
       shownLook = look;
       if (s.figure !== 'coo') await body.setScheme(s.scheme, { fade: .4 });
       return;
@@ -128,7 +142,7 @@ async function showFigure(s) {
     const was = body?.layout;
     const holder = {};
     const next = await loadBody({
-      layer: $('#figureLayer'), pack, theme, bounds: bounds(),
+      layer: $('#figureLayer'), pack, theme, bounds: bounds(fitFor(pack)),
       start: { x: was?.x ?? preview.clientWidth / 2, facing: was?.facing, skin: s, scheme: s.scheme },
       onEvent: () => {},
       onSound: (name, kind, ...args) => { if (body === holder.body) sfx.play(name, kind, ...args); },
@@ -137,13 +151,15 @@ async function showFigure(s) {
     if (wanted !== s.figure) { next.dispose(); return; }
     holder.body = next;
     // the theme may have arrived while the body was loading
-    next.set({ roam: 'calm', theme });
+    next.set({ roam: 'calm', theme, motion: motionChoice });
     const old = body;
     body = next;
+    fitPack = pack; fitS = fitFor(pack);
     shownLook = JSON.stringify(s);
     if (old) {
       swapOut(old, preview);
       swapIn(next, preview, next.layout ?? was);
+      smoothFor(SWAP_MS);
     }
     sfx.usePack(pack.base, pack.sounds);
   } catch (err) {
@@ -753,7 +769,13 @@ function connect() {
     const m = JSON.parse(e.data);
     if ((m.t === 'init' || m.t === 'prefs') && (m.theme === 'dark' || m.theme === 'light') && m.theme !== theme) { theme = m.theme; showTheme(); modeBtn.show(theme); body?.set({ theme }); renderLooks(); }
     if (m.t === 'init') { loadPacks(); void loadLooks(); announcePainted(); }
-    if ((m.t === 'init' || m.t === 'prefs') && typeof m.motion === 'string') setMotionChoice(window, m.motion);
+    if ((m.t === 'init' || m.t === 'prefs') && typeof m.motion === 'string') {
+      motionChoice = m.motion;
+      setMotionChoice(window, m.motion);
+      body?.set({ motion: m.motion });
+    }
+    if ((m.t === 'init' || m.t === 'prefs') && typeof m.frameRate === 'number' && m.frameRate >= 0) rates.frameRate = m.frameRate;
+    if ((m.t === 'init' || m.t === 'prefs') && typeof m.lockFrameRate === 'boolean') rates.lockFrameRate = m.lockFrameRate;
     if ((m.t === 'init' || m.t === 'prefs') && typeof m.scale === 'number') scaleHeard.heard(m.scale, sizer.active || !!scaleTimer);
     if ((m.t === 'init' || m.t === 'prefs') && m.skin && JSON.stringify(normalizeSkin(m.skin)) !== JSON.stringify(skin)) {
       const worn = looks.find((l) => sameLook(l.skin, m.skin) && (l.scale ?? scale) === scale);
@@ -767,20 +789,29 @@ function connect() {
 }
 void ready.then(() => { connect(); apply(skin, false); });
 
-let last = performance.now();
+/* ---------- frames ---------- */
 /** The last error the frame loop logged, so one that keeps recurring is reported once, not per frame. */
 let frameErr = null;
-function frame(now) {
-  const dt = Math.min(.05, (now - last) / 1000); last = now;
+/**
+ * The preview's frames come as the pet window's do (pet-app.js `frame`): `frameRate` a second while the body moves (its
+ * layout's `moving`) or changes figure or look, and always while `lockFrameRate` is on, RESTING_FPS otherwise.
+ */
+function frame(steps) {
   try {
-    body?.tick(dt);
-    preview.style.cursor = body?.layout?.cursor ?? '';
+    steps.forEach((dt, i) => body?.tick(dt, i === steps.length - 1));
+    const l = body?.layout;
+    preview.style.cursor = l?.cursor ?? '';
+    if (l && !l.moving && !l.pressing) {
+      const S = shrinkToBox(fitS, room(), l.box);
+      if (S !== fitS) { fitS = S; body.set({ bounds: bounds() }); }
+    }
   } catch (err) {
-    // a throwing step must not take the loop with it: the next frame is only asked for below, and
+    // a throwing step must not take the loop with it: the next frame is only asked for after this returns, and
     // without it the preview freezes for good (a broken figure throws again on every frame it draws)
     const msg = err?.message ?? String(err);
     if (msg !== frameErr) { frameErr = msg; console.error(err); }
   }
-  requestAnimationFrame(frame);
+  const full = rates.lockFrameRate || !!body?.layout?.moving || performance.now() < smoothUntil;
+  return { fps: full ? rates.frameRate : RESTING_FPS, refresh: full };
 }
-requestAnimationFrame(frame);
+runFrames(frame);
