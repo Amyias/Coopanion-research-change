@@ -243,7 +243,7 @@ if (located) {
 
 const { CoreHost } = require('./core-host.cjs');
 const { configuredLanguage, systemLanguage, textOf } = require('./i18n/index.cjs');
-const { RELEASES_URL, canUpdate, startUpdater } = require('./updater.cjs');
+const { RELEASES_URL, canUpdate, relinkAutostart, startUpdater } = require('./updater.cjs');
 const { takeInstallerFailure } = require('./installer-events.cjs');
 const { watchRenderer } = require(require.resolve('cortico-world-desktop-pet/host/renderer-gone.cjs'));
 /** Steam updates its build, and the portable one is updated by hand: only the others run the updater. */
@@ -571,7 +571,9 @@ async function ensurePet() {
 
 /**
  * Start at login. Electron's login items cover Windows and macOS; on Linux it is an XDG autostart entry
- * (~/.config/autostart/coopanion.desktop) that runs the AppImage, or the installed executable.
+ * (~/.config/autostart/coopanion.desktop) that runs the AppImage, or the installed executable. An update gives the
+ * AppImage another file name: the entry is pointed at the new file when the update installs, and at the running AppImage
+ * when it starts and the entry names a file that is gone (`relinkAutostart`).
  * Windows reads `openAtLogin` back only for the value named after the app's id and with the same arguments;
  * the portable build names its value after its folder, so each copy has its own, and reads it from `launchItems`.
  */
@@ -700,6 +702,7 @@ core.on('auto-update', (enabled) => {
   updater = startUpdater({
     logDir: join(userData, 'logs'),
     enabled,
+    autostart: AUTOSTART,
     tell: (step) => {
       updateStep = step;
       core.send({ type: 'companion:update', step });
@@ -811,4 +814,5 @@ app.whenReady().then(() => {
   buildTray();
   noteAutostart();
   void core.start();
+  if (app.isPackaged && process.env.APPIMAGE) relinkAutostart(AUTOSTART, process.env.APPIMAGE);
 });
