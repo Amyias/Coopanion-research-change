@@ -165,6 +165,8 @@ cpSync(join(ROOT, 'NOTICE'), join(OUT, 'NOTICE'));
 cpSync(join(ROOT, 'build', 'cortico'), join(OUT, 'build', 'cortico'), { recursive: true, filter: (src) => !src.endsWith('.map') && skip(join(ROOT, 'build', 'cortico'))(src) });
 // the settings window (app/main.cjs serves it)
 cpSync(join(ROOT, 'build', 'console'), join(OUT, 'build', 'console'), { recursive: true, filter: (src) => !src.endsWith('.map') });
+// the web-fetch World's panel bundle, built from core/web-fetch/webui by scripts/stage.ts
+cpSync(join(ROOT, 'build', 'panels'), join(OUT, 'build', 'panels'), { recursive: true, filter: (src) => !src.endsWith('.map') });
 // the built-in extension packages' tarballs (core/companion.ts installs them into the extensions directory)
 cpSync(join(ROOT, 'build', 'builtin-packages'), join(OUT, 'build', 'builtin-packages'), { recursive: true });
 writeFileSync(join(OUT, 'package.json'), JSON.stringify({
