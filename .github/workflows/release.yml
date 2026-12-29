@@ -1,13 +1,13 @@
 name: release
 
 # Pushing a tag v<version> builds the Windows installer and portable zip (x64 and Arm, both built on the x64 runner),
-# the macOS downloads (Apple silicon and Intel, both built on the Apple silicon runner) and the Linux AppImage and deb,
-# and attaches them to that tag's release. The Windows on Arm build is started once on an Arm runner before anything
-# is published. The portable zips are updated by hand, so they stay out of latest.yml and latest-arm64.yml.
+# and the Linux AppImage and deb, and attaches them to that tag's release. The Windows on Arm build is started once on
+# an Arm runner before anything is published. The portable zips are updated by hand, so they stay out of latest.yml and latest-arm64.yml.
 # Once the repository has the Steam variable and secrets (docs/STEAM.md), the same tag also builds the Steam
 # version for Windows, Linux and macOS (one universal app) and uploads the three to the Steam branch `staging`;
 # it goes to everyone when set live in Steamworks.
-# The macOS builds are signed ad hoc until the repository has the Apple secrets (docs/STEAM.md); with them they are
+# This repository releases no macOS downloads; v0.2.46 is the last version with them. Only the Steam version still
+# holds a macOS build, signed ad hoc until the repository has the Apple secrets (docs/STEAM.md); with them they are
 # signed with the Developer ID certificate and notarized.
 on:
   push:
@@ -36,12 +36,6 @@ jobs:
             arch: arm64
             channel: portable
             files: dist/Coopanion-*-win-arm64-portable.zip
-          - os: macos-latest
-            arch: arm64
-            files: dist/Coopanion-*-mac-arm64.dmg dist/Coopanion-*-mac-arm64.zip
-          - os: macos-latest
-            arch: x64
-            files: dist/Coopanion-*-mac-x64.dmg dist/Coopanion-*-mac-x64.zip
           - os: ubuntu-latest
             arch: x64
             files: dist/Coopanion-*-linux-x64.AppImage dist/Coopanion-*-linux-x64.deb dist/latest-linux.yml
@@ -61,13 +55,7 @@ jobs:
         env:
           PACK_ARCH: ${{ matrix.arch }}
           COOPANION_CHANNEL: ${{ matrix.channel }}
-          # scripts/pack.ts names the identity the macOS build is signed with
           CSC_IDENTITY_AUTO_DISCOVERY: 'false'
-          MAC_CSC_LINK: ${{ runner.os == 'macOS' && secrets.MAC_CSC_LINK || '' }}
-          MAC_CSC_KEY_PASSWORD: ${{ runner.os == 'macOS' && secrets.MAC_CSC_KEY_PASSWORD || '' }}
-          APPLE_ID: ${{ runner.os == 'macOS' && secrets.APPLE_ID || '' }}
-          APPLE_APP_SPECIFIC_PASSWORD: ${{ runner.os == 'macOS' && secrets.APPLE_APP_SPECIFIC_PASSWORD || '' }}
-          APPLE_TEAM_ID: ${{ runner.os == 'macOS' && secrets.APPLE_TEAM_ID || '' }}
       - name: Check that npm holds the built-in packages
         run: pnpm run check:builtin-packages
       - name: Collect installers
@@ -139,7 +127,7 @@ jobs:
           set -euo pipefail
           version="${GITHUB_REF_NAME#v}"
           cd release-artifacts
-          files=("Coopanion-Setup-${version}.exe" "Coopanion-Setup-${version}-arm64.exe" "Coopanion-${version}-win-x64-portable.zip" "Coopanion-${version}-win-arm64-portable.zip" "Coopanion-${version}-mac-arm64.dmg" "Coopanion-${version}-mac-arm64.zip" "Coopanion-${version}-mac-x64.dmg" "Coopanion-${version}-mac-x64.zip" "Coopanion-${version}-linux-x64.AppImage" "Coopanion-${version}-linux-x64.deb")
+          files=("Coopanion-Setup-${version}.exe" "Coopanion-Setup-${version}-arm64.exe" "Coopanion-${version}-win-x64-portable.zip" "Coopanion-${version}-win-arm64-portable.zip" "Coopanion-${version}-linux-x64.AppImage" "Coopanion-${version}-linux-x64.deb")
           for file in "${files[@]}" latest.yml latest-arm64.yml latest-linux.yml; do test -s "$file"; done
           sha256sum "${files[@]}" > SHA256SUMS.txt
           cd ..
