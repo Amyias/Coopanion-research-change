@@ -243,7 +243,7 @@ Coo、精灵图和 Live2D 式分件模型都画在页面的沙箱 frame 里,截�
 | `funasr` | FunASR 的 SenseVoiceSmall(int8),经 sherpa-onnx 的 Node 插件在 World 进程里识别 |
 | `whisper` | OpenAI 的 Whisper small(int8),同样经 sherpa-onnx 在 World 进程里识别 |
 | `system` | Windows 自带的语音识别(SAPI 听写,System.Speech),不用下载,准确度低一些;其他系统上按空处理 |
-| `api` | OpenAI 兼容的转写接口,`asr.api` 里填地址和模型(`src/asr/transcription-api.ts`) |
+| `api` | 转写服务(`src/asr/transcription-api.ts`)。`asr.api.service` 为 `openai`(默认)时是 OpenAI 兼容的接口,`asr.api` 里填地址和模型;为 `deepseek` 时是 DeepSeek 语音识别,密钥由内嵌应用给,语音面板里单独列为一项。DeepSeek 一时繁忙或超时只丢这一句,密钥、余额被拒才停下 |
 
 旧版本写下的 `auto` 按空处理。
 

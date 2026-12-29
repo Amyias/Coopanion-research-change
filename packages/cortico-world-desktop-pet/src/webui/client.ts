@@ -34,7 +34,7 @@ interface VoiceState {
   systemSupported: boolean;
   server: { phase: string; url: string; pid: number | null; detail: string | null } | null;
   /** The download of the FunASR or Whisper model: the engine in force's, else the app language's. */
-  model: Artifact & { bytes: number; engine: Exclude<Engine, 'system' | 'api'> };
+  model: Artifact & { bytes: number; engine: Exclude<Engine, 'system' | 'api' | 'deepseek'> };
   api: ApiState;
   mic: { state: string; detail: string | null };
   input: {
@@ -58,7 +58,8 @@ interface VoiceState {
 }
 
 type MicMode = 'hold' | 'toggle' | 'always';
-type Engine = 'funasr' | 'whisper' | 'system' | 'api';
+/** As the panel lists them: `api` is an OpenAI-compatible service, `deepseek` DeepSeek's. */
+type Engine = 'funasr' | 'whisper' | 'system' | 'api' | 'deepseek';
 
 const MB = (n: number) => `${Math.round(n / 1048576)} MB`;
 const progress = (a: Artifact) => (a.total ? `${Math.round((a.done / a.total) * 100)}%` : MB(a.done));
@@ -329,10 +330,10 @@ const voicePanel: WebUiPanel = {
       const engines: Array<[Engine, string]> = [['funasr', t.funasr], ['whisper', t.whisper]];
       // Windows' own recognizer exists only there
       if (next.systemSupported) engines.push(['system', t.system]);
-      engines.push(['api', t.api]);
+      engines.push(['deepseek', t.deepseek], ['api', t.api]);
       fillSelect(engineSel, engines);
       if (document.activeElement !== engineSel) engineSel.value = next.engine;
-      engineRow.note({ funasr: t.funasrHint, whisper: t.whisperHint, system: t.systemHint, api: t.apiHint }[next.engine]);
+      engineRow.note({ funasr: t.funasrHint, whisper: t.whisperHint, system: t.systemHint, api: t.apiHint, deepseek: t.deepseekHint }[next.engine]);
       const sv = next.server;
       if (!next.serviceEnabled) serverState.set(t.stopped, 'off');
       else if (!sv) serverState.set('—', 'off');
@@ -362,7 +363,7 @@ const voicePanel: WebUiPanel = {
       btnInstall.hidden = m.phase === 'ready';
       btnInstall.textContent = m.phase === 'error' ? t.retry : t.download;
       // the system recognizer and the transcription service have no model to download
-      modelRow.row.hidden = next.engine === 'system' || next.engine === 'api';
+      modelRow.row.hidden = next.engine === 'system' || next.engine === 'api' || next.engine === 'deepseek';
       api.render(next.api, next.engine === 'api');
 
       /* 收音 */

@@ -77,13 +77,13 @@ async function setup(baseUrl: string, change: (cfg: DesktopPetConfigSection) => 
   cfg.window.enabled = false;
   cfg.asr.engine = 'api';
   cfg.asr.mic.mode = 'always';
-  cfg.asr.api = { baseUrl, model: 'test-model' };
+  cfg.asr.api = { service: 'openai', baseUrl, model: 'test-model' };
   change(cfg);
-  const secrets = { key: '' };
+  const secrets = { key: '', deepseek: '' };
   const dir = mkdtempSync(join(tmpdir(), 'pet-api-'));
   const world = new DesktopPetWorld({
     cfg, timezone: 'Asia/Shanghai', persist: (patch) => merge(cfg as never, patch as never), runtimesRoot: () => join(dir, 'rt'), modelsDir: () => join(dir, 'm'),
-    asrApiKey: () => secrets.key, storeAsrApiKey: (key) => { secrets.key = key; },
+    asrApiKey: () => secrets.key, deepseekKey: () => secrets.deepseek, deepseekTools: baseUrl, storeAsrApiKey: (key) => { secrets.key = key; },
   });
   const host = new FakeHost();
   await world.start(host);
@@ -102,7 +102,7 @@ describe('engine api', () => {
     await panel('setApi', [{ key: 'test-key' }]);
     expect(secrets.key).toBe('test-key');
     expect(JSON.stringify(cfg)).not.toContain('test-key');
-    expect((await panel('state')).api).toEqual({ baseUrl: url, model: 'test-model', keySaved: true });
+    expect((await panel('state')).api).toEqual({ service: 'openai', baseUrl: url, model: 'test-model', keySaved: true });
     await expect.poll(() => engine().phase).toBe('running');
 
     for (const fr of sentence()) page.audio(fr);
@@ -177,6 +177,40 @@ describe('engine api', () => {
       expect(world.voiceState().recent).toEqual([]);
     } finally { pending?.end(); }
   });
+
+  it('sends DeepSeek the recording alone with the lent key, keeps the other service as it was set, and starts by itself once there is a key', async () => {
+    const { url, seen } = await service(json(200, { request_id: 'r', text: ' 你好 ', duration_ms: 900 }));
+    const { cfg, host, page, panel, engine, secrets } = await setup(url);
+    await expect.poll(() => engine().phase).toBe('running');
+    expect((await panel('setEngine', ['deepseek'])).engine).toBe('deepseek');
+    expect(cfg.asr).toMatchObject({ engine: 'api', api: { service: 'deepseek', baseUrl: url, model: 'test-model' } });
+    expect(engine()).toMatchObject({ phase: 'error', detail: t.transcription.noDeepSeekKey });
+    secrets.deepseek = 'chat-key';
+    await expect.poll(() => engine().phase, { timeout: 5000 }).toBe('running');
+    for (const fr of sentence()) page.audio(fr);
+    await expect.poll(() => host.events.length, { timeout: 5000 }).toBe(1);
+    expect(host.events[0]!.text).toContain('你好');
+    expect(seen[0]).toMatchObject({ path: '/v1/asr', auth: 'Bearer chat-key', fields: {} });
+    expect(seen[0]!.file!.type).toBe('audio/wav');
+    expect((await panel('setEngine', ['api'])).engine).toBe('api');
+    expect(cfg.asr.api).toMatchObject({ service: 'openai', baseUrl: url });
+  }, 15_000);
+
+  it('tries a busy DeepSeek once more, goes on after a passing failure, and stops at a refusal', async () => {
+    const busy = json(503, { error: { message: 'busy' } });
+    const { url, seen } = await service(busy, busy, json(200, { text: '听到了' }), json(402, { error: { message: 'Insufficient Balance' } }));
+    const { host, page, engine, secrets, panel } = await setup(url);
+    secrets.deepseek = 'chat-key';
+    await panel('setEngine', ['deepseek']);
+    for (const fr of sentence()) page.audio(fr);
+    await expect.poll(() => seen.length, { timeout: 5000 }).toBe(2);
+    for (const fr of sentence()) page.audio(fr);
+    await expect.poll(() => host.events.length, { timeout: 5000 }).toBe(1);
+    expect(engine().phase).toBe('running');
+    for (const fr of sentence()) page.audio(fr);
+    await expect.poll(() => engine(), { timeout: 5000 }).toMatchObject({ phase: 'error', detail: t.transcription.status(402, 'Insufficient Balance') });
+    expect(seen).toHaveLength(4);
+  }, 20_000);
 
   it('gives up on a service that does not answer within asr.timeoutMs', async () => {
     const { url } = await service(() => {});

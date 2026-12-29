@@ -120,8 +120,8 @@ const IMAGE_MIMES = new Set(['image/jpeg', 'image/png', 'image/webp', 'image/gif
 /** Files one message may carry, as BOX_FILES in web/pet-app.js. */
 const DOCUMENTS_A_MESSAGE = 3;
 const PREFS_SYNC_MS = 150;
-/** How old the key read for the natural voice's state may be. */
-const VOICE_KEY_MS = 2000;
+/** How old the key `lentKey` gives may be. */
+const LENT_KEY_MS = 2000;
 /** How long the settings page's try waits for the natural voice. */
 const VOICE_TRY_MS = 15_000;
 /** Talk-key polling interval: well under the shortest key tap. */
@@ -296,7 +296,7 @@ export interface DesktopPetWorldOptions {
   onCuaAnswer?: (answer: Answer) => void;
   /** Where the files the person attaches are kept (documents.ts); without it the World takes none. */
   documentsDir?: () => string;
-  /** The key DeepSeek's paid tool APIs (the natural voice, reading files) are called with, read at each use; empty when there is none. */
+  /** The key DeepSeek's paid tool APIs (the natural voice, reading files, its transcription service) are called with, read at each use; empty when there is none. */
   deepseekKey?: () => string;
   /** Where those APIs are; tests pass a local one. */
   deepseekTools?: string;
@@ -436,8 +436,8 @@ export class DesktopPetWorld implements World {
   private readonly documents: Documents | null;
   /** The natural voice that can take the syllables' place. */
   private readonly naturalVoice: DeepSeekVoice;
-  /** The key read for the settings sent to the pages, which are compared every PREFS_SYNC_MS. */
-  private voiceKey = { value: '', readAt: -Infinity };
+  /** DeepSeek's key as last read (`lentKey`). */
+  private keyRead = { value: '', at: -Infinity };
   private windowHost: WindowHost | null = null;
   /** The tray's "click through": every click passes through the pet window. Not saved: it lasts until the Core stops. */
   private clickThrough = false;
@@ -831,6 +831,7 @@ export class DesktopPetWorld implements World {
     this.api = new TranscriptionApi({
       config: () => this.cfg.asr.api,
       key: () => this.opts.asrApiKey?.() ?? '',
+      deepseek: () => (this.cfg.asr.api.service === 'deepseek' ? { key: this.lentKey(), tools: this.opts.deepseekTools } : null),
       language: () => this.asrLanguage(),
       timeoutMs: () => this.cfg.asr.timeoutMs,
       text: () => this.ui,
@@ -1100,14 +1101,20 @@ export class DesktopPetWorld implements World {
     return voice === undefined || voice === 'syllables' ? null : voice;
   }
 
+  /** DeepSeek's key for what is polled every PREFS_SYNC_MS: read again once it is LENT_KEY_MS old. */
+  private lentKey(): string {
+    const now = Date.now();
+    if (now - this.keyRead.at > LENT_KEY_MS) this.keyRead = { value: this.opts.deepseekKey?.() ?? '', at: now };
+    return this.keyRead.value;
+  }
+
   /** Why the picked voice cannot read now, in the app language; the syllables read meanwhile. */
   private voiceProblem(): string | null {
     const t = this.ui.naturalVoice;
     if (!speaksLanguage(this.appLanguage)) return t.language;
-    const now = Date.now();
-    if (now - this.voiceKey.readAt > VOICE_KEY_MS) this.voiceKey = { value: this.opts.deepseekKey?.() ?? '', readAt: now };
-    if (!this.voiceKey.value) return t.noKey;
-    const refused = this.naturalVoice.refused(this.voiceKey.value);
+    const key = this.lentKey();
+    if (!key) return t.noKey;
+    const refused = this.naturalVoice.refused(key);
     return refused === null ? null : t.refused(refused);
   }
 
@@ -1121,7 +1128,7 @@ export class DesktopPetWorld implements World {
   private async tryVoice(): Promise<void> {
     const t = this.ui.naturalVoice, voice = this.voicePicked();
     if (!this.onDesktop) throw new Error(t.notShown);
-    this.voiceKey.readAt = -Infinity;
+    this.keyRead.at = -Infinity;
     this.naturalVoice.forgetRefusal();
     const problem = voice && this.voiceProblem();
     if (problem) throw new Error(problem);
@@ -2863,7 +2870,10 @@ export class DesktopPetWorld implements World {
           return this.voiceState();
         case 'setEngine': {
           const engine = args[0];
-          if (engine === 'funasr' || engine === 'whisper' || engine === 'system' || engine === 'api') this.opts.persist({ asr: { engine } });
+          if (engine === 'funasr' || engine === 'whisper' || engine === 'system') this.opts.persist({ asr: { engine } });
+          // the panel lists the two services of engine `api` as engines
+          else if (engine === 'api' || engine === 'deepseek') this.opts.persist({ asr: { engine: 'api', api: { service: engine === 'api' ? 'openai' : 'deepseek' } } });
+          this.keyRead.at = -Infinity;
           if (this.recognitionWanted()) await this.startVoiceBackend();
           return this.voiceState();
         }
@@ -2961,7 +2971,8 @@ export class DesktopPetWorld implements World {
     return {
       enabled: this.cfg.asr.enabled,
       serviceEnabled: this.cfg.asr.serviceEnabled !== false,
-      engine: this.engine(),
+      /** The engine in force; `deepseek` for engine `api` with DeepSeek's service. */
+      engine: this.engine() === 'api' && this.cfg.asr.api.service === 'deepseek' ? 'deepseek' : this.engine(),
       engineSetting: this.cfg.asr.engine,
       systemSupported: systemRecognizerSupported(),
       server: this.backendState(),

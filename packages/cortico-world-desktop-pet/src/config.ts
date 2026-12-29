@@ -158,9 +158,12 @@ export type MicMode = 'hold' | 'toggle' | 'always';
 /**
  * funasr: FunASR's SenseVoiceSmall; whisper: OpenAI's Whisper small (both in this process, one model
  * download each, every platform); system: the recognizer Windows ships (nothing to download, less accurate);
- * api: an OpenAI-compatible transcription service at `asr.api` (src/asr/transcription-api.ts).
+ * api: a transcription service, `asr.api` (src/asr/transcription-api.ts).
  */
 export type AsrEngine = 'funasr' | 'whisper' | 'system' | 'api';
+/** The service engine `api` sends to: any OpenAI-compatible one, or DeepSeek's. */
+export const ASR_SERVICES = ['openai', 'deepseek'] as const;
+export type AsrService = typeof ASR_SERVICES[number];
 
 /** The deployment secrets this World reads, by what they are for. */
 export const DESKTOP_PET_SECRETS = { asrApiKey: 'DESKTOP_PET_ASR_API_KEY' } as const;
@@ -288,8 +291,11 @@ export interface DesktopPetConfigSection extends WorldSection {
     simplified: boolean;
     /** How long Windows' recognizer and the transcription service get for one sentence. */
     timeoutMs: number;
-    /** Engine `api`: requests go to `baseUrl` + `/audio/transcriptions`; the API Key is the secret `DESKTOP_PET_SECRETS.asrApiKey`. */
-    api: { baseUrl: string; model: string };
+    /**
+     * Engine `api`. `openai`: requests go to `baseUrl` + `/audio/transcriptions`, the API Key is the secret
+     * `DESKTOP_PET_SECRETS.asrApiKey`. `deepseek`: DeepSeek's own API, with the key the embedding app lends.
+     */
+    api: { service: AsrService; baseUrl: string; model: string };
     segment: SegmentConfig;
     mic: {
       mode: MicMode;
@@ -379,7 +385,7 @@ export const DESKTOP_PET_DEFAULTS: DesktopPetConfigSection = {
     threads: 0,
     simplified: true,
     timeoutMs: 20_000,
-    api: { baseUrl: '', model: '' },
+    api: { service: 'openai', baseUrl: '', model: '' },
     segment: { thresholdDb: -42, minSpeechMs: 180, dispatchSilenceMs: 250, silenceMs: 600, maxUtteranceMs: 15_000, preRollMs: 320, minUtteranceMs: 350 },
     mic: { mode: 'hold', hotkey: DEFAULT_HOTKEY, deviceId: '', openOnPress: false },
     recording: { enabled: true, transcript: true, maxMinutes: RECORDING_MINUTES_DEFAULT },
@@ -470,6 +476,7 @@ export function desktopPetConfigGroups(language: Language = 'zh'): ConfigGroup[]
         [`${K}.asr.enabled`]: { type: 'boolean', title: c.asrEnabled.title, 'x-hot': true },
         [`${K}.asr.serviceEnabled`]: { type: 'boolean', title: c.asrServiceEnabled.title, description: c.asrServiceEnabled.description, 'x-hot': true },
         [`${K}.asr.engine`]: { type: 'string', title: c.asrEngine.title, enum: ['', 'funasr', 'whisper', 'system', 'api'], description: c.asrEngine.description, 'x-hot': true },
+        [`${K}.asr.api.service`]: { type: 'string', title: c.asrApiService.title, enum: [...ASR_SERVICES], description: c.asrApiService.description, 'x-hot': true },
         [`${K}.asr.api.baseUrl`]: { type: 'string', title: c.asrApiUrl.title, description: c.asrApiUrl.description, 'x-hot': true },
         [`${K}.asr.api.model`]: { type: 'string', title: c.asrApiModel.title, description: c.asrApiModel.description, 'x-hot': true },
         [`${K}.asr.language`]: { type: 'string', title: c.asrLanguage.title, description: c.asrLanguage.description, 'x-hot': true },
