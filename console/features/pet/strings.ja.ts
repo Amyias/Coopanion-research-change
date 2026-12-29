@@ -3,6 +3,9 @@ import type { en } from './strings.ts';
 export const S: Partial<typeof en> = {
   launchAtLoginLabel: "自動起動",
   launchAtLogin: "ログイン時に Coopanion を起動",
+  shareKeyLabel: "DeepSeek キーの共用",
+  shareKey: "検索にもチャット用の DeepSeek キーを使う",
+  shareKeyHint: "ウェブ検索、画像検索、ページの読み取りに専用のキーがないとき、チャット用サービスの DeepSeek キーを使います。料金は 1 回ごとに DeepSeek の残高から引かれます。",
   autoUpdateLabel: "自動更新",
   autoUpdate: "更新を自動でダウンロードしてインストール",
   autoUpdateHint: "更新を自動でダウンロードし、アプリ終了時にインストールします。オフにすると確認とダウンロードが直ちに止まり、ダウンロード済みの更新も自動ではインストールされません。",

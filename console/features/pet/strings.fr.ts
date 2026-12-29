@@ -3,6 +3,9 @@ import type { en } from './strings.ts';
 export const S: Partial<typeof en> = {
   launchAtLoginLabel: "Lancement au démarrage",
   launchAtLogin: "Lancer Coopanion à l’ouverture de session",
+  shareKeyLabel: "Clé DeepSeek partagée",
+  shareKey: "Utiliser aussi la clé DeepSeek du chat pour les recherches",
+  shareKeyHint: "La recherche web, la recherche d’images et la lecture de pages utilisent la clé DeepSeek de votre service de chat quand elles n’ont pas la leur. DeepSeek facture chaque requête sur votre solde.",
   autoUpdateLabel: "Mises à jour automatiques",
   autoUpdate: "Télécharger et installer les mises à jour automatiquement",
   autoUpdateHint: "Télécharge les mises à jour et les installe à la fermeture. Désactiver cette option arrête immédiatement les recherches et téléchargements et empêche l’installation automatique des mises à jour déjà téléchargées.",

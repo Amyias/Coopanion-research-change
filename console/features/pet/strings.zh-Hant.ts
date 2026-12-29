@@ -3,6 +3,9 @@ import type { en } from './strings.ts';
 export const S: Partial<typeof en> = {
   launchAtLoginLabel: "開機啟動",
   launchAtLogin: "開機時自動啟動 Coopanion",
+  shareKeyLabel: "共用 DeepSeek Key",
+  shareKey: "搜尋也使用聊天的 DeepSeek Key",
+  shareKeyHint: "網路搜尋、搜圖和讀取網頁沒有單獨的金鑰時，使用聊天服務裡的 DeepSeek Key。DeepSeek 按次收費，從你的餘額扣除。",
   autoUpdateLabel: "自動更新",
   autoUpdate: "自動下載和安裝更新",
   autoUpdateHint: "自動下載並在結束應用程式時安裝更新。關閉後立即停止檢查和下載，已下載的更新也不會自動安裝。",

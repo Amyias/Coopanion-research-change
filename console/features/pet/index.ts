@@ -56,6 +56,7 @@ const SOUND_GROUP = 'world:desktop-pet:sound';
 const STATS_GROUP = 'companion';
 const STATS_KEY = 'companion.telemetry';
 const AUTO_UPDATE_KEY = 'companion.autoUpdate';
+const SHARE_KEY = 'companion.shareDeepSeekKey';
 const STATS_DOC = 'https://github.com/Pal-AI-Lab/Coopanion/blob/main/docs/TELEMETRY.md';
 /** Whether the Chat page shows its context ring (features/chat/context.ts), in the `companion` group; off by default. */
 const RING_KEY = 'companion.contextRing';
@@ -179,6 +180,7 @@ async function mount(ctx: PageContext): Promise<void> {
   const botName = ui.input();
   botName.placeholder = DEFAULT_NAME;
   const autoUpdate = ui.checkbox(S.autoUpdate, { onChange: (on) => void save(AUTO_UPDATE_KEY, on, STATS_GROUP, autoUpdate.el) });
+  const shareKey = ui.checkbox(S.shareKey, { onChange: (on) => void save(SHARE_KEY, on, STATS_GROUP, shareKey.el) });
   const roam = ui.segmented([
     { value: 'free', label: S.roamFree }, { value: 'calm', label: S.roamCalm }, { value: 'off', label: S.roamOff },
   ], { size: 'sm', onSelect: (v) => void save(KEYS.roam, v, GROUP, roam.el) });
@@ -511,6 +513,7 @@ async function mount(ctx: PageContext): Promise<void> {
     row(S.botName, botName, S.botNameHint),
     launchAtLoginRow,
     autoUpdateRow,
+    row(S.shareKeyLabel, shareKey.el, S.shareKeyHint),
     row(S.statsLabel, statsBox, S.statsHint),
   );
   const behavior = ui.sheet({ title: S.groupBehavior });
@@ -770,6 +773,7 @@ async function mount(ctx: PageContext): Promise<void> {
     if (typeof statsValues[STATS_KEY] === 'boolean') stats.setChecked(statsValues[STATS_KEY] as boolean);
     autoUpdateRow.hidden = typeof statsValues[AUTO_UPDATE_KEY] !== 'boolean';
     if (!autoUpdateRow.hidden) autoUpdate.setChecked(statsValues[AUTO_UPDATE_KEY] as boolean);
+    shareKey.setChecked(statsValues[SHARE_KEY] !== false);
     ring.setChecked(statsValues[RING_KEY] === true);
     if (typeof statsValues[LANGUAGE_KEY] === 'string' && document.activeElement !== language) {
       // before the choices arrive the select keeps the value as a lone option

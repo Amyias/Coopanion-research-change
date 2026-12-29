@@ -3,6 +3,9 @@ import type { en } from './strings.ts';
 export const S: Partial<typeof en> = {
   launchAtLoginLabel: "Inicio automático",
   launchAtLogin: "Iniciar Coopanion al iniciar sesión",
+  shareKeyLabel: "Clave de DeepSeek compartida",
+  shareKey: "Usar la clave de DeepSeek del chat también para buscar",
+  shareKeyHint: "La búsqueda web, la búsqueda de imágenes y la lectura de páginas usan la clave de DeepSeek de tu servicio de chat cuando no tienen una propia. DeepSeek cobra cada solicitud de tu saldo.",
   autoUpdateLabel: "Actualizaciones automáticas",
   autoUpdate: "Descargar e instalar actualizaciones automáticamente",
   autoUpdateHint: "Descarga actualizaciones automáticamente y las instala al salir. Al desactivar esta opción, se detienen de inmediato las búsquedas y descargas, y las actualizaciones ya descargadas no se instalan automáticamente.",
