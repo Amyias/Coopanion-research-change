@@ -11,10 +11,11 @@
  * page (features/dress). The hover buttons are picked from the pet menu's own actions, drawn with the
  * pet page's icons. The 「音效」 section writes the World's sound group: the master switch (the same
  * one the pet menu flips), each kind of sound, and how long Coo snores in each sleep. 「说话声」 writes the
- * same group: the speech that replaces the babble, and its pitch and speed, each a step or 自定义; picking
+ * same group: the speech that replaces the babble, what reads it (the syllables, or a DeepSeek voice that is charged),
+ * a try of it on the desktop, and the syllables' pitch and speed, each a step or 自定义; picking
  * 自定义 shows its number under the steps, starting from the step picked before. The speech switch is
  * disabled while sounds are off, and pitch and speed are greyed while the speech cannot be heard (sounds,
- * the 说话 kind or the speech itself off), as the kinds are while sounds are off.
+ * the 说话 kind or the speech itself off) or a DeepSeek voice is picked, as the kinds are while sounds are off.
  *
  * The first row is the app language (`language` in the `companion` group), listed by the names the
  * Core gives (`/api/config/options/coopanion.language`). A change applies at once: the Core tells the
@@ -94,6 +95,7 @@ const KEYS = {
   snoreSeconds: `${K}.sounds.snoreSeconds`,
   panByPosition: `${K}.sounds.panByPosition`,
   speech: `${K}.speech.enabled`,
+  speechVoice: `${K}.speech.voice`,
   speechPitch: `${K}.speech.pitch`,
   speechPitchHz: `${K}.speech.pitchHz`,
   speechSpeed: `${K}.speech.speed`,
@@ -122,6 +124,7 @@ interface HabitState {
   selfAdjust?: { mode: string; custom: Record<string, boolean> };
   typeKey?: KeyState;
   throughPauseKey?: KeyState;
+  voiceProblem?: string | null;
 }
 type Habits = Required<Pick<HabitState, 'wake' | 'selfAdjust'>>;
 interface KeyState { enabled: boolean; hotkey: string; keyLabel: string; problem: string | null }
@@ -604,6 +607,21 @@ async function mount(ctx: PageContext): Promise<void> {
   /* ---------- speech ---------- */
   const speechSheet = ui.sheet({ title: S.speechTitle });
   const speech = ui.checkbox(S.speech, { onChange: (on) => { void save(KEYS.speech, on, SOUND_GROUP, speech.el); renderSpeech(); } });
+  let voicePick = 'syllables';
+  const voice = ui.segmented(['syllables', 'stella'].map((value) => ({ value, label: S.speechVoices[value] ?? value })), {
+    size: 'sm',
+    onSelect: (v) => { voicePick = v; void save(KEYS.speechVoice, v, SOUND_GROUP, voice.el); renderSpeech(); },
+  });
+  const tryVoice = ui.button(S.speechTry, { size: 'sm', onClick: () => {
+    tryVoice.disabled = true;
+    void invokePanel<HabitState>(PET_PAGE, 'pet', 'tryVoice', [], opts).then(takeHabits, (err) => { if (!signal.aborted) problem(tryVoice, errText(err)); })
+      .finally(() => renderSpeech());
+  } });
+  /** Why the picked voice does not read now (`voiceProblem` of the pet panel's state). */
+  const voiceProblem = ui.h('p', 'home-note bad');
+  voiceProblem.hidden = true;
+  const voiceBox = ui.h('div', 'companion-switchbox companion-steps');
+  voiceBox.append(voice.el, tryVoice, voiceProblem);
   /** A step picker with the custom number under it, shown while 自定义 is picked. */
   const stepPicker = (labels: Record<string, string>, levelKey: string, numKey: string, range: typeof SPEECH_PITCH, unit: string) => {
     let level = 'mid';
@@ -647,18 +665,24 @@ async function mount(ctx: PageContext): Promise<void> {
   const speed = stepPicker(S.speechSpeedLevels, KEYS.speechSpeed, KEYS.speechRate, SPEECH_RATE, S.speechRateUnit);
   const pitchRow = row(S.speechPitch, pitch.box);
   const speedRow = row(S.speechSpeed, speed.box);
-  // the speech only plays while sounds and the 说话 kind are on; pitch and speed only matter while it plays
+  const voiceRow = row(S.speechVoice, voiceBox, [S.speechVoiceHint, S.speechTryHint]);
+  // the speech only plays while sounds and the 说话 kind are on; the voice only matters while it plays, pitch and speed only for the syllables
   const renderSpeech = () => {
     speech.input.disabled = !sound.checked;
     const talk = kinds.find(([kind]) => kind === 'talk')![1];
     const audible = sound.checked && talk.checked && speech.checked;
+    for (const b of voice.el.querySelectorAll('button')) b.disabled = !audible;
+    tryVoice.disabled = !audible;
+    voiceRow.classList.toggle('is-off', !audible);
+    const syllables = audible && voicePick === 'syllables';
     for (const [r, picker] of [[pitchRow, pitch], [speedRow, speed]] as const) {
-      picker.setEnabled(audible);
-      r.classList.toggle('is-off', !audible);
+      picker.setEnabled(syllables);
+      r.classList.toggle('is-off', !syllables);
     }
   };
   speechSheet.body.append(
     row(S.speechTitle, speech.el, [S.speechHint, S.worldScope]),
+    voiceRow,
     pitchRow,
     speedRow,
   );
@@ -716,6 +740,8 @@ async function mount(ctx: PageContext): Promise<void> {
     }
   };
   function takeHabits(state: HabitState | null | undefined): void {
+    voiceProblem.textContent = state?.voiceProblem ?? '';
+    voiceProblem.hidden = !voiceProblem.textContent;
     if (state?.typeKey) typeKey.render(state.typeKey);
     if (state?.throughPauseKey) throughPauseKey.render(state.throughPauseKey);
     if (!state?.wake || !state.selfAdjust) return;
@@ -808,6 +834,7 @@ async function mount(ctx: PageContext): Promise<void> {
     if (typeof soundValues[KEYS.volume] === 'number' && !volume.active && active !== volume.el) { volume.set(soundValues[KEYS.volume] as number); showVolume(); }
     renderKinds();
     if (typeof soundValues[KEYS.speech] === 'boolean') speech.setChecked(soundValues[KEYS.speech] as boolean);
+    if (typeof soundValues[KEYS.speechVoice] === 'string') { voicePick = soundValues[KEYS.speechVoice] as string; voice.setValue(voicePick); }
     pitch.sync(soundValues);
     speed.sync(soundValues);
     renderSpeech();
