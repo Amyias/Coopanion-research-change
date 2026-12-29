@@ -20,7 +20,7 @@
  */
 const { createWriteStream, existsSync, mkdirSync, writeFileSync } = require('node:fs');
 const { dirname, join } = require('node:path');
-const { createNodeUpdater, envProxy, releaseSource } = require('./node-updater.cjs');
+const { createNodeUpdater, proxyFor, releaseSource } = require('./node-updater.cjs');
 const { lookupProxy } = require('./core-env.cjs');
 const { readTextFile } = require('./read-text.cjs');
 
@@ -63,19 +63,16 @@ function startUpdater({ logDir, tell, enabled, autostart }) {
       owner: source.owner,
       repo: source.repo,
       currentVersion: app.getVersion(),
-      // the cache electron-updater used, so an update already downloaded there is not fetched again
+      // the cache directory electron-updater used
       cacheDir: join(process.env.LOCALAPPDATA ?? app.getPath('userData'), source.cacheDirName),
       installDir: dirname(process.execPath),
       log: (level, message) => line(level)(message),
       spawn: require('node:child_process').spawn,
-      // proxy variables win; otherwise the system proxy the app process resolves per URL (PAC included)
-      proxy: async (url) => {
-        const own = envProxy(url);
-        if (own) return own;
+      // the system proxy is resolved per URL, PAC scripts included
+      proxy: (url) => proxyFor(url, async () => {
         const { session } = require('electron');
-        const { proxy } = await lookupProxy(url, (target) => session.defaultSession.resolveProxy(target));
-        return proxy;
-      },
+        return (await lookupProxy(url, (target) => session.defaultSession.resolveProxy(target))).proxy;
+      }),
     }), { tell, enabled });
   }
 

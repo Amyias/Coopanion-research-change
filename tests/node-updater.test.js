@@ -4,6 +4,7 @@
  */
 import { afterEach, describe, expect, it } from 'vitest';
 import { createRequire } from 'node:module';
+import { spawn as realSpawn } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { createServer, request as httpRequest } from 'node:http';
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
@@ -11,7 +12,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
 const require = createRequire(import.meta.url);
-const { createNodeUpdater, channelInfo, envProxy, isNewer, releaseSource, cancellationToken } = require('../app/node-updater.cjs');
+const { createNodeUpdater, channelInfo, envProxy, proxyFor, isNewer, releaseSource, cancellationToken } = require('../app/node-updater.cjs');
 const { manageUpdates } = require('../app/updater.cjs');
 
 const installers = [];
@@ -77,7 +78,7 @@ function updaterFor(base, apiBase, currentVersion = '1.0.0', extra = {}) {
     cacheDir: cache, installDir: 'D:\\Coopanion', releaseApi: apiBase,
     // the fixture builds are the plain (x64) setup, whatever machine runs the tests
     arch: 'x64',
-    spawn: (file, args) => { installers.push({ file, args }); return { unref() {} }; },
+    spawn: (file, args) => { installers.push({ file, args }); return { on() {}, unref() {} }; },
     ...extra,
   });
 }
@@ -234,7 +235,7 @@ describe('the Node updater', () => {
       cacheDir: mkdtempSync(join(tmpdir(), 'coo-fail-')), installDir: 'D:\\Coopanion',
       releaseApi: 'http://127.0.0.1:1/api/latest',
       log: (level, message) => lines.push(`${level} ${message}`),
-      spawn: () => ({ unref() {} }),
+      spawn: () => ({ on() {}, unref() {} }),
     });
     await expect(updater.checkForUpdates()).rejects.toThrow();
     expect(lines.some((line) => line.startsWith('error check failed:'))).toBe(true);
@@ -253,6 +254,73 @@ describe('the Node updater behind manageUpdates', () => {
     expect(installers).toHaveLength(1);
     expect(controller.installOnQuit()).toBe(false);
     controller.setEnabled(false);
+  });
+});
+
+describe('a newer release while an installer is ready', () => {
+  /** A release server whose version changes and whose installer can break off. */
+  async function movingServer() {
+    const state = { version: '1.1.0', broken: false };
+    const body = Buffer.from('installer-bytes');
+    const server = createServer((req, res) => {
+      if (req.url === '/api/latest') {
+        res.end(JSON.stringify({ tag_name: `v${state.version}`, assets: [{
+          name: `Coopanion-Setup-${state.version}.exe`, size: body.length, digest: `sha256:${createHash('sha256').update(body).digest('hex')}`,
+          browser_download_url: `http://127.0.0.1:${server.address().port}/installer`,
+        }] }));
+      } else if (state.broken) res.destroy();
+      else res.end(body);
+    });
+    await new Promise((done) => server.listen(0, '127.0.0.1', done));
+    closing.push(() => server.close());
+    return { state, apiBase: `http://127.0.0.1:${server.address().port}/api/latest` };
+  }
+  const pendingFiles = () => readdirSync(join(cache, 'pending'));
+
+  it('keeps the ready installer when the newer download fails, and installs it', async () => {
+    const { state, apiBase } = await movingServer();
+    const updater = updaterFor('', apiBase);
+    await updater.checkForUpdates();
+    await updater.downloadUpdate(cancellationToken());
+    state.version = '1.2.0';
+    state.broken = true;
+    await updater.checkForUpdates();
+    await expect(updater.downloadUpdate(cancellationToken())).rejects.toThrow();
+    expect(pendingFiles()).toEqual(['Coopanion-Setup-1.1.0.exe']);
+    updater.quitAndInstall(true, true);
+    expect(installers.map((run) => existsSync(run.file))).toEqual([true]);
+  });
+
+  it('keeps the ready installer when the newer release is withdrawn', async () => {
+    const { state, apiBase } = await movingServer();
+    const updater = updaterFor('', apiBase);
+    await updater.checkForUpdates();
+    await updater.downloadUpdate(cancellationToken());
+    state.version = '1.0.0';
+    expect((await updater.checkForUpdates()).isUpdateAvailable).toBe(false);
+    expect(pendingFiles()).toEqual(['Coopanion-Setup-1.1.0.exe']);
+  });
+
+  it('holds only the newer installer once that one is verified', async () => {
+    const { state, apiBase } = await movingServer();
+    const updater = updaterFor('', apiBase);
+    await updater.checkForUpdates();
+    await updater.downloadUpdate(cancellationToken());
+    state.version = '1.2.0';
+    await updater.checkForUpdates();
+    await updater.downloadUpdate(cancellationToken());
+    expect(pendingFiles()).toEqual(['Coopanion-Setup-1.2.0.exe']);
+  });
+
+  it('logs an installer that is gone when it should start', async () => {
+    const { apiBase } = await movingServer();
+    const lines = [];
+    const updater = updaterFor('', apiBase, '1.0.0', { spawn: realSpawn, log: (level, message) => lines.push(`${level} ${message}`) });
+    await updater.checkForUpdates();
+    const [file] = await updater.downloadUpdate(cancellationToken());
+    rmSync(file);
+    updater.quitAndInstall(true, true);
+    await expect.poll(() => lines.some((line) => line.startsWith('error the installer did not start:'))).toBe(true);
   });
 });
 
@@ -374,6 +442,17 @@ describe('Node updater: deadline, cleanup and proxy', () => {
     const updater = updaterFor('http://unused', 'https://api.example.invalid/latest', '1.0.0', { proxy: async () => `http://127.0.0.1:${proxy.address().port}` });
     await expect(updater.checkForUpdates()).rejects.toThrow('proxy CONNECT -> HTTP 502');
     expect(seen).toEqual(['CONNECT api.example.invalid:443']);
+  });
+
+  it('asks for the system proxy only where the environment neither names a proxy nor exempts the host', async () => {
+    const asked = [];
+    const system = async (url) => { asked.push(url); return 'http://127.0.0.1:9000'; };
+    const target = 'https://api.example.com/x';
+    expect(await proxyFor(target, system, { NO_PROXY: '.example.com' })).toBeNull();
+    expect(await proxyFor(target, system, { HTTPS_PROXY: 'http://127.0.0.1:7890' })).toBe('http://127.0.0.1:7890/');
+    expect(asked).toEqual([]);
+    expect(await proxyFor(target, system, {})).toBe('http://127.0.0.1:9000');
+    expect(asked).toEqual([target]);
   });
 
   it('reads proxy settings from the environment and honors NO_PROXY', () => {

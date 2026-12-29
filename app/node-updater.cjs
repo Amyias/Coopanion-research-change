@@ -127,6 +127,16 @@ function envProxy(url, env = process.env) {
 }
 
 /**
+ * The proxy for url: none for a host NO_PROXY exempts, else the environment's, else what `system` answers.
+ * @param {string} url
+ * @param {(url: string) => Promise<string | null>} system
+ */
+async function proxyFor(url, system, env = process.env) {
+  if (noProxyMatch(new URL(url).hostname.toLowerCase(), env.NO_PROXY ?? env.no_proxy ?? '')) return null;
+  return envProxy(url, env) ?? system(url);
+}
+
+/**
  * One response for url through proxyUrl (or direct). The deadline covers the wait for headers; the body
  * is read by the caller with its own idle timeout. Supports HTTP proxies with or without credentials.
  */
@@ -235,12 +245,12 @@ async function requestJson(url, token, options) {
   return JSON.parse(await requestText(url, token, options));
 }
 
-/** Removes leftover files in the pending directory, keeping only the installer named keep. */
+/** Removes the files in the pending directory except the installer at `keep`. */
 function prunePending(dir, keep = null) {
   let entries;
   try { entries = readdirSync(dir); } catch { return; }
   for (const entry of entries) {
-    if (entry === keep) continue;
+    if (join(dir, entry) === keep) continue;
     try { rmSync(join(dir, entry), { recursive: true, force: true }); } catch { /* best effort */ }
   }
 }
@@ -317,8 +327,8 @@ function createNodeUpdater(options) {
       log('info', `latest release ${version}, ${installer.name} ${installer.size} bytes`);
       if (!isNewer(version, currentVersion)) {
         lastCheck = null;
-        // up to date: any installer left in the cache is for an older version
-        prunePending(join(cacheDir, 'pending'));
+        // up to date: an installer left in the cache is for an older version, unless this run downloaded it to install on quit
+        prunePending(join(cacheDir, 'pending'), ready?.file);
         return { isUpdateAvailable: false, updateInfo: { version: currentVersion } };
       }
       const check = await verification(assets, installer);
@@ -341,8 +351,8 @@ function createNodeUpdater(options) {
     const pendingDir = join(cacheDir, 'pending');
     mkdirSync(pendingDir, { recursive: true });
     const file = join(pendingDir, name);
-    // drop installers of earlier versions and any leftover partial files before writing the new one
-    prunePending(pendingDir, name);
+    // the installer that is ready stays until this one is verified: it still installs on quit if this download fails
+    prunePending(pendingDir, ready?.file);
     log('info', `downloading ${version} from ${url}`);
     let got;
     try {
@@ -361,6 +371,7 @@ function createNodeUpdater(options) {
     }
     renameSync(got.file, file);
     ready = { file, version };
+    prunePending(pendingDir, file);
     log('info', `${version} downloaded to ${file}`);
     return [file];
   };
@@ -371,11 +382,14 @@ function createNodeUpdater(options) {
     // silently into the running program's directory and starts it again.
     const args = [...(silent ? ['/S'] : []), ...(runAfter ? ['--force-run'] : []), `/D=${installDir}`];
     log('info', `installing ${ready.version}: ${ready.file} ${args.join(' ')}`);
-    spawn(ready.file, args, { detached: true, stdio: 'ignore', windowsHide: true }).unref();
+    const setup = spawn(ready.file, args, { detached: true, stdio: 'ignore', windowsHide: true });
+    // the file can be gone by now (a security product took it): without a listener the error would crash the app
+    setup.on('error', (error) => log('error', `the installer did not start: ${error.message}`));
+    setup.unref();
     ready = null;
   };
 
   return { autoDownload: false, autoInstallOnAppQuit: false, checkForUpdates, downloadUpdate, quitAndInstall };
 }
 
-module.exports = { createNodeUpdater, channelInfo, channelName, installerFor, isNewer, releaseSource, cancellationToken, envProxy };
+module.exports = { createNodeUpdater, channelInfo, channelName, installerFor, isNewer, releaseSource, cancellationToken, envProxy, proxyFor };
