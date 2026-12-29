@@ -115,9 +115,11 @@ describe('system proxy in the Core runtime', () => {
     await new Promise((r) => setTimeout(r, 400));
     child.send({ type: 'probe' });
     const after = await next('result');
-    // direct now: the names do not resolve here, so the requests fail on DNS, not on the quit proxy's port
-    expect(after.fetch).toMatch(/failed (ENOTFOUND|EAI_AGAIN)/);
-    expect(after.http).toMatch(/failed (ENOTFOUND|EAI_AGAIN)/);
+    // direct now: the test names cannot reach the target without the quit proxy, so both fail on their own
+    // network error (a DNS failure, a refused or dropped direct connection), never with the proxy's answer
+    const directFailure = /failed (ENOTFOUND|EAI_AGAIN|UND_ERR_SOCKET|UND_ERR_CONNECT_TIMEOUT|ECONNREFUSED|ECONNRESET|EPIPE|EHOSTUNREACH|ENETUNREACH|ETIMEDOUT)/;
+    expect(after.fetch).toMatch(directFailure);
+    expect(after.http).toMatch(directFailure);
     expect(after.env).toBeNull();
   });
 });

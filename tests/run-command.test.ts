@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { runCommand } from '../scripts/run-command.ts';
@@ -28,7 +28,8 @@ describe('a command under a path with a space', () => {
     const dir = dirWithSpace();
     try {
       expect(runCommand(process.execPath, ['-e', "require('node:fs').writeFileSync('out.txt', process.cwd())"], dir)).toBe(0);
-      expect(readFileSync(join(dir, 'out.txt'), 'utf8')).toBe(dir);
+      // on macOS tmpdir() is /var/... while a child process reports the resolved /private/var/...
+      expect(readFileSync(join(dir, 'out.txt'), 'utf8')).toBe(realpathSync(dir));
     } finally {
       rmSync(dir, { recursive: true, force: true });
     }
