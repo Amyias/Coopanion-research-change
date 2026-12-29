@@ -51,7 +51,8 @@ export const CUA_DEFAULTS: CuaConfig = {
   permission: 'ask-once',
   grantMinutes: 30,
   skipTerminalAsk: false,
-  screenshot: { maxWidth: 1280, maxHeight: 800, quality: 75, afterAction: true, settleMs: 500 },
+  // any screen shape stays under 1300×1300 pixels in all, above which DeepSeek scales a picture down itself
+  screenshot: { maxWidth: 1720, maxHeight: 1024, quality: 75, afterAction: true, settleMs: 500 },
   userIdleMs: 2000,
   maxYieldWaitMs: 15_000,
   typeChunkDelayMs: 20,

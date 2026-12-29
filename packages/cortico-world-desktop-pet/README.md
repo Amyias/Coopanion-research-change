@@ -523,14 +523,14 @@ bot 还有 `pet_cua_open_settings`,在使用者同意后把设置窗口打开到
 
 ### 工具
 
-截图一次截一块显示器,缩放到 `cua.screenshot.maxWidth`×`maxHeight`(默认 1280×800)以内,画上鼠标指针,JPEG 编码。
+截图一次截一块显示器,缩放到 `cua.screenshot.maxWidth`×`maxHeight`(默认 1720×1024)以内,画上鼠标指针,JPEG 编码。
 显示器从左到右(再从上到下)编号,从 1 起。坐标一律是最近一张截图的像素,落在它那块显示器上;截图之后显示器变了
 (接上、拔掉、挪动或改了缩放),输入工具一律拒绝,回执要求重新截图。
 
 | 工具 | 作用 |
 |---|---|
 | `pet_cua_screenshot(display)` | 截一块显示器:不带 `display` 时截上次看的那块,第一次截前台窗口所在的那块;回执带截图与显示器尺寸、其他显示器、指针位置、前台窗口标题 |
-| `pet_cua_zoom(x, y, width, height)` | 按原始分辨率重截最近一张截图里的一块,读缩小后看不清的小字;只用来看 |
+| `pet_cua_zoom(x, y, width, height)` | 按原始分辨率重截最近一张截图里的一块;环境提示词要求转述屏幕文字或据它操作之前先放大再读;只用来看 |
 | `pet_cua_click(x, y, button, clicks)` | 左/右/中键,单击、双击、三击 |
 | `pet_cua_move(x, y)` | 只移动,用于悬停 |
 | `pet_cua_drag(from, to)` | 按住左键拖动,两点在同一块显示器上 |

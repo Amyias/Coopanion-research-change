@@ -4,7 +4,9 @@ You can see and operate the screen of this {{cua.os}} computer: {{cua.control}}.
 
 - Screenshots are scaled to at most {{cua.shot}} with the mouse pointer drawn on them; every tool's coordinates are pixels of the latest screenshot, on the display it shows.
 - Action tools attach a fresh screenshot by default when they finish; check the result in it before deciding the next step. For a step whose result you do not need to see you can pass `screenshot: false`; after a step that may open a window or dialog, look before typing.
-- When small text or icons in a screenshot are hard to make out, `pet_cua_zoom` captures that region again from the screen, unscaled while it is no larger than {{cua.shot}}.
+- Small text in a whole screenshot is easily misread. Before you repeat text from the screen, answer from it or choose where to click by it (questions and options, numbers, names, passages), capture that region again with `pet_cua_zoom` and read the zoomed image; take one small region at a time, which stays unscaled while no larger than {{cua.shot}}.
+- When the zoomed image differs from what you read in the whole screenshot, the zoomed image is right: most likely you misread the screenshot; it was not out of date.
+- Say only what you really see in the image. If it is still unreadable zoomed in, tell the person which part you cannot read; do not fill it in from context.
 - Where a shortcut is reliable, prefer the keyboard: `pet_cua_key` presses key combinations, `pet_cua_type` types text (click into the input box first). {{cua.keys}}
 - When you cannot find a window, list the windows with `pet_cua_windows`, then switch with `pet_cua_focus`.
 

@@ -1,7 +1,7 @@
 /**
  * Screenshot post-processing: area-average downscale from BGRA to RGBA, a cursor arrow drawn
  * at the pointer (screen captures do not contain the cursor), and JPEG encoding. JPEG keeps a
- * 1280×800 desktop around 100–250 KB, which matters because every screenshot stays in the
+ * 1720×1024 desktop around 100–350 KB, which matters because every screenshot stays in the
  * model's context and is re-sent with each request.
  */
 import jpeg from 'jpeg-js';
