@@ -60,7 +60,7 @@ What changed in each version is in [Releases](https://github.com/Amyias/Coopanio
 
 You need:
 
-- Windows 10 or 11 (x64), Windows 11 (Arm64), macOS 13 or later (Apple silicon or Intel), or a 64-bit Linux desktop (X11; in a Wayland session it runs through XWayland, with the limits under [Linux](#linux); speech recognition needs glibc 2.32 or later, which means Ubuntu 22.04, Debian 12 or newer);
+- Windows 10 or 11 (x64), Windows 11 (Arm64), macOS 13 or later (Apple silicon or Intel; [v0.2.46](#macos) is the last version), or a 64-bit Linux desktop (X11; in a Wayland session it runs through XWayland, with the limits under [Linux](#linux); speech recognition needs glibc 2.32 or later, which means Ubuntu 22.04, Debian 12 or newer);
 - an API key from one model service, billed by usage (see [Cost and privacy](#cost-and-privacy)), or a ChatGPT account with a plan.
 
 Every release page has a `SHA256SUMS.txt` for checking the downloads.
@@ -79,7 +79,9 @@ Every release page has a `SHA256SUMS.txt` for checking the downloads.
 
 ### macOS
 
-1. From the [latest release](https://github.com/Amyias/Coopanion-research-change/releases/latest), download `Coopanion-<version>-mac-arm64.dmg` (Apple silicon) or `…-mac-x64.dmg` (Intel), open it and drag Coopanion into Applications.
+New versions no longer come with a Mac download. The last one that does is v0.2.46; it lacks what later versions add.
+
+1. From the [v0.2.46 release](https://github.com/Amyias/Coopanion-research-change/releases/tag/v0.2.46), download `Coopanion-0.2.46-mac-arm64.dmg` (Apple silicon) or `…-mac-x64.dmg` (Intel), open it and drag Coopanion into Applications.
 2. The app is neither signed with an Apple developer ID nor notarized, so macOS blocks the first launch. Open it once and click **Done** on the warning, then go to System Settings → Privacy & Security, click **Open Anyway** and enter your password.
 3. Coopanion's icon is in the menu bar. It shows up in the Dock only while the settings window is open.
 
@@ -252,7 +254,7 @@ The Windows installer build and the AppImage download new versions in the backgr
 
 On Windows, the installer verifies the new files before replacing the current version. If installation is interrupted, run the full installer again in the same folder to recover. Installation errors are recorded in `data\logs\installer.log`. If an update fails during quit after you choose **Later**, Coopanion shows the failed version and the log location the next time it starts.
 
-The Mac version, the deb and the Windows portable version do not update themselves. When a new version is out, a download link appears in the settings window's title bar; download it and install it yourself.
+The deb and the Windows portable version do not update themselves. When a new version is out, a download link appears in the settings window's title bar; download it and install it yourself. The Mac version shows that link too, but versions after v0.2.46 have no Mac download.
 
 ## Cost and privacy
 

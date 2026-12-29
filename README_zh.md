@@ -60,7 +60,7 @@ Coopanion 是一只住在屏幕底边的桌宠，名叫 Coo。它在底边走来
 
 你需要：
 
-- Windows 10 或 11（x64）、Windows 11（Arm64）、macOS 13 及以上（Apple 芯片和 Intel 都行），或者 64 位 Linux 桌面（X11；Wayland 会话里经 XWayland 运行，有[Linux](#linux)一节写的限制；语音识别要 glibc 2.32 及以上，也就是 Ubuntu 22.04、Debian 12 及更新的版本）；
+- Windows 10 或 11（x64）、Windows 11（Arm64）、macOS 13 及以上（Apple 芯片和 Intel 都行，最后一个版本是 [v0.2.46](#macos)），或者 64 位 Linux 桌面（X11；Wayland 会话里经 XWayland 运行，有[Linux](#linux)一节写的限制；语音识别要 glibc 2.32 及以上，也就是 Ubuntu 22.04、Debian 12 及更新的版本）；
 - 一家模型服务的 API Key，按用量付费（见[费用与隐私](#费用与隐私)），或者一个开了套餐的 ChatGPT 账号。
 
 每个版本的发布页都附有 `SHA256SUMS.txt`，可以用来核对下载的文件。
@@ -79,7 +79,9 @@ Coopanion 是一只住在屏幕底边的桌宠，名叫 Coo。它在底边走来
 
 ### macOS
 
-1. 从[最新发布](https://github.com/Amyias/Coopanion-research-change/releases/latest)下载 `Coopanion-版本号-mac-arm64.dmg`（Apple 芯片）或 `…-mac-x64.dmg`（Intel），打开后把 Coopanion 拖进「应用程序」。
+新版本不再提供 Mac 安装包，最后一个带 Mac 安装包的是 v0.2.46，没有之后版本新增的功能。
+
+1. 从 [v0.2.46 发布页](https://github.com/Amyias/Coopanion-research-change/releases/tag/v0.2.46)下载 `Coopanion-0.2.46-mac-arm64.dmg`（Apple 芯片）或 `…-mac-x64.dmg`（Intel），打开后把 Coopanion 拖进「应用程序」。
 2. 应用没有 Apple 开发者签名，也没有经过公证，第一次打开会被拦下。先打开一次，在提示里点「完成」，再到「系统设置 → 隐私与安全性」点「仍要打开」，输入密码确认。
 3. Coopanion 的图标在屏幕顶部的菜单栏里，只有打开设置窗口时才会出现在程序坞。
 
@@ -252,7 +254,7 @@ Windows 安装版和 AppImage 会在后台下载新版本，下好后 Coo 会问
 
 Windows 安装器会先校验新版文件，再替换当前版本。安装中断后，在原目录重新运行完整安装包即可恢复。安装错误记录在 `data\logs\installer.log`。选择「下次再说」后，如果退出时更新失败，Coopanion 会在下次启动时显示失败的版本和日志位置。
 
-Mac 版、deb 和 Windows 便携版不会自动更新。有新版本时，设置窗口的标题栏会出现下载链接，下载后自己安装。
+deb 和 Windows 便携版不会自动更新。有新版本时，设置窗口的标题栏会出现下载链接，下载后自己安装。Mac 版也会出现这个链接，但 v0.2.46 之后的版本没有 Mac 安装包。
 
 ## 费用与隐私
 
