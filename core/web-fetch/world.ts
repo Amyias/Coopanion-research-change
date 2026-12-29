@@ -40,10 +40,11 @@ export class WebFetchWorld implements World {
     const t = webFetchText(language);
     const has = (name: string) => !!this.opts.secret(name).trim();
     const search = has(WEB_FETCH_PIXABAY_SECRET);
+    const pageReady = has(WEB_FETCH_SECRET) || this.opts.cfg.localFallback !== false;
     return {
       label: t.moduleLabel,
       lamps: [
-        { label: t.fetch, state: has(WEB_FETCH_SECRET) ? 'online' : 'offline', hint: has(WEB_FETCH_SECRET) ? t.keySet : t.keyUnset },
+        { label: t.fetch, state: pageReady ? 'online' : 'offline', hint: has(WEB_FETCH_SECRET) ? t.keySet : pageReady ? t.localReady : t.keyUnset },
         { label: t.search, state: search ? 'online' : 'offline', hint: search ? t.keySet : t.keyUnset },
       ],
       badges: [
@@ -89,7 +90,11 @@ export class WebFetchWorld implements World {
       case 'test': {
         const pixabayKey = this.opts.secret(WEB_FETCH_PIXABAY_SECRET).trim();
         if (!pixabayKey) throw new Error(t.noTestKey);
-        const hits = await searchImages(t.testQuery, { maxResults: 1, timeoutMs: this.opts.cfg.timeoutMs, pixabayKey });
+        // A wrong Pixabay key must fail the test; Bing answering instead would report success.
+        const hits = await searchImages(t.testQuery, {
+          maxResults: 1, timeoutMs: this.opts.cfg.timeoutMs, pixabayKey, bingFallback: false,
+          ...(this.opts.pixabayBase ? { pixabayBase: this.opts.pixabayBase } : {}),
+        });
         return { ok: true, provider: hits[0]?.provider ?? '', count: hits.length, text: t.testOk(hits.length, hits[0]?.provider ?? '') };
       }
       default:

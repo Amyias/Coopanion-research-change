@@ -7,8 +7,11 @@ import { afterEach, describe, expect, it } from 'vitest';
 import { createServer, type Server, type ServerResponse } from 'node:http';
 import type { AddressInfo } from 'node:net';
 import { WEB_FETCH_DEFAULTS, WEB_FETCH_PIXABAY_SECRET, WEB_FETCH_SECRET } from '../core/web-fetch/config.ts';
+import { LANGUAGES } from 'cortico/core/language.ts';
 import { WEB_FETCH } from '../core/web-fetch/definition.ts';
+import { webFetchText } from '../core/web-fetch/strings.ts';
 import { imageFetchTool, searchImagesTool, webFetchTool } from '../core/web-fetch/tools.ts';
+import { WebFetchWorld } from '../core/web-fetch/world.ts';
 
 const closing: Array<() => void> = [];
 afterEach(() => { for (const close of closing.splice(0)) close(); });
@@ -56,6 +59,8 @@ const options = (overrides: {
   pixabayBase?: string;
   bingFallback?: boolean;
   bingBase?: string;
+  localFallback?: boolean;
+  maxImageLinks?: number;
 } = {}) => ({
   cfg: {
     ...WEB_FETCH_DEFAULTS,
@@ -64,6 +69,9 @@ const options = (overrides: {
     ...(overrides.maxChars !== undefined ? { maxChars: overrides.maxChars } : {}),
     ...(overrides.imageMaxBytes !== undefined ? { imageMaxBytes: overrides.imageMaxBytes } : {}),
     ...(overrides.maxImageResults !== undefined ? { maxImageResults: overrides.maxImageResults } : {}),
+    ...(overrides.maxImageLinks !== undefined ? { maxImageLinks: overrides.maxImageLinks } : {}),
+    // the API tests never reach this machine; the local-read tests opt in
+    localFallback: overrides.localFallback ?? false,
     bingFallback: overrides.bingFallback ?? false,
   },
   secret: (name: string) => {
@@ -77,7 +85,7 @@ const options = (overrides: {
   ...(overrides.bingBase ? { bingBase: overrides.bingBase } : {}),
 });
 
-function tool(baseUrl: string, overrides: { maxChars?: number; secret?: string } = {}) {
+function tool(baseUrl: string, overrides: { maxChars?: number; secret?: string; localFallback?: boolean } = {}) {
   return webFetchTool(options({ ...overrides, baseUrl }));
 }
 
@@ -105,10 +113,67 @@ describe('web_fetch', () => {
     expect(out).toBe('web_fetch: https://example.com/a?b=1\n示例页\n\n# 标题\n\n正文');
   });
 
-  it('cuts a long page and says how much was left out', async () => {
-    const { baseUrl } = await api(() => ({ body: { title: 't', content: 'x'.repeat(50) } }));
-    const out = await tool(baseUrl, { maxChars: 10 }).handler({ url: 'https://example.com/' }, {} as never);
-    expect(out).toBe('web_fetch: https://example.com/\nt\n\nxxxxxxxxxx\n…(truncated: 50 characters in all)');
+  it('cuts a long page and states the offset that continues it', async () => {
+    const { baseUrl } = await api(() => ({ body: { title: 't', content: 'abcdefghijklmnopqrstuvwxyz' } }));
+    const page = { url: 'https://example.com/' };
+    expect(await tool(baseUrl, { maxChars: 10 }).handler(page, {} as never)).toBe(
+      'web_fetch: https://example.com/\nt\n\nabcdefghij\n…(characters 1–10 of 26; call web_fetch with offset 10 to continue)',
+    );
+    expect(await tool(baseUrl, { maxChars: 10 }).handler({ ...page, offset: 10 }, {} as never)).toBe(
+      'web_fetch: https://example.com/ (from character 11)\nt\n\nklmnopqrst\n…(characters 11–20 of 26; call web_fetch with offset 20 to continue)',
+    );
+    expect(await tool(baseUrl, { maxChars: 10 }).handler({ ...page, offset: 20 }, {} as never))
+      .toBe('web_fetch: https://example.com/ (from character 21)\nt\n\nuvwxyz');
+    for (const offset of [26, 100]) {
+      expect(await tool(baseUrl, { maxChars: 10 }).handler({ ...page, offset }, {} as never))
+        .toBe(`[bad input] offset ${offset} is past the end of the page (26 characters)`);
+    }
+    for (const offset of [-1, 1.5, '10']) {
+      expect(await tool(baseUrl, { maxChars: 10 }).handler({ ...page, offset }, {} as never))
+        .toBe('[bad input] offset must be a non-negative integer');
+    }
+  });
+
+  it('reads a page directly on this machine when no key is set', async () => {
+    const { origin, hits } = await serveGet((_path, res) => {
+      res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' });
+      res.end('<!doctype html><html><head><title>示例 &amp; 更多</title><style>.x{color:red}</style><script>alert(1)</script></head>'
+        + '<body><h1>标题</h1><p>Hello&nbsp;<b>world</b> &amp; <a href="/next">next</a>.</p><ul><li>one</li><li>two</li></ul></body></html>');
+    });
+    const out = await tool(origin, { secret: '', localFallback: true }).handler({ url: `${origin}/a` }, {} as never);
+    expect(out).toBe([
+      `web_fetch: ${origin}/a`,
+      '示例 & 更多',
+      '',
+      '# 标题',
+      '',
+      `Hello world & [next](${origin}/next).`,
+      '',
+      '- one',
+      '- two',
+    ].join('\n'));
+    expect(hits[0]).toBe('/a');
+    expect(out).not.toContain('alert(1)');
+    expect(out).not.toContain('color:red');
+  });
+
+  it('reads directly when the Fetch API refuses, and refuses the local network', async () => {
+    const { baseUrl } = await api(() => ({ status: 401, body: { error: { message: 'bad key' } } }));
+    const { origin, hits } = await serveGet((_path, res) => {
+      res.writeHead(200, { 'Content-Type': 'text/plain; charset=utf-8' });
+      res.end('plain words');
+    });
+    const out = await tool(baseUrl, { secret: 'bad-key', localFallback: true }).handler({ url: `${origin}/a` }, {} as never);
+    expect(out).toContain('plain words');
+    expect(hits).toContain('/a');
+
+    const { origin: localOrigin, hits: localHits } = await serveGet((_path, res) => {
+      res.writeHead(200, { 'Content-Type': 'text/html' });
+      res.end('<p>local</p>');
+    });
+    const refused = webFetchTool(options({ baseUrl: '', secret: '', localFallback: true, allowLocal: false }));
+    expect(await refused.handler({ url: `${localOrigin}/a` }, {} as never)).toContain('[fetch failed]');
+    expect(localHits).toEqual([]);
   });
 
   it("reports the API's own reason when the page cannot be read", async () => {
@@ -157,6 +222,15 @@ describe('web_fetch_image', () => {
     expect(outcome.blobs?.[0]).toMatchObject({ mime: 'image/png', name: 'cat.png' });
     expect([...(outcome.blobs?.[0]?.bytes ?? [])]).toEqual([...png]);
     expect(outcome.blobs?.[0]?.fallbackText).toBe(`an image from 127.0.0.1:${new URL(origin).port}`);
+  });
+
+  it('keeps a file name that carries a literal percent sign', async () => {
+    const { origin } = await serveGet((_path, res) => {
+      res.writeHead(200, { 'Content-Type': 'image/png' });
+      res.end(Buffer.from(png));
+    });
+    const out = await imageTool().handler({ url: `${origin}/100%.png` }, {} as never) as { blobs?: Array<{ name?: string }> };
+    expect(out.blobs?.[0]?.name).toBe('100_.png');
   });
 
   it('refuses an answer that is not an image', async () => {
@@ -259,11 +333,21 @@ describe('the settings page', () => {
     const { world } = settingsWorld({ [WEB_FETCH_PIXABAY_SECRET]: 'abcdefghijklmnop' });
     const ui = world.webUi!('en');
     expect(ui.label).toBe('WebFetch');
-    expect(ui.lamps?.map((lamp) => [lamp.label, lamp.state])).toEqual([['Pages', 'offline'], ['Pictures', 'online']]);
+    expect(ui.lamps?.map((lamp) => [lamp.label, lamp.state])).toEqual([['Pages', 'online'], ['Pictures', 'online']]);
+    expect(ui.lamps?.[0]?.hint).toBe('Local read');
     expect(ui.badges?.map((badge) => [badge.label, badge.value])).toEqual([
       ['Page key', 'none'],
       ['Pixabay key', 'Set'],
     ]);
+  });
+
+  it('shows the page lamp offline only when local reading is off and no key is set', () => {
+    const world = new WebFetchWorld({
+      cfg: { ...WEB_FETCH_DEFAULTS, localFallback: false },
+      secret: () => '',
+      storeSecret: () => {},
+    });
+    expect(world.webUi('en').lamps?.[0]).toMatchObject({ label: 'Pages', state: 'offline', hint: 'Not set' });
   });
 
   it('never returns a whole key, only its masked form', async () => {
@@ -300,6 +384,26 @@ describe('the settings page', () => {
     await expect(ui.invoke!('setup', 'test', [])).rejects.toThrow('Set a Pixabay key before testing');
   });
 
+  it('reports a refused Pixabay key as a failure even when Bing could answer', async () => {
+    const pixabay = await serveGet((_path, res) => {
+      res.writeHead(401, { 'Content-Type': 'application/json' });
+      res.end('{"status":401}');
+    });
+    const bing = await serveGet((_path, res) => {
+      res.writeHead(200, { 'Content-Type': 'application/json' });
+      res.end('{"data":[{"title":"a corgi","image":"https://cdn.example.com/corgi.jpg","source":"example"}]}');
+    });
+    const world = new WebFetchWorld({
+      cfg: { ...WEB_FETCH_DEFAULTS, bingFallback: true },
+      secret: (name: string) => (name === WEB_FETCH_PIXABAY_SECRET ? 'bad-key' : ''),
+      storeSecret: () => {},
+      pixabayBase: pixabay.origin,
+      bingBase: bing.origin,
+    });
+    await expect(world.webUi('en').invoke!('setup', 'test', [])).rejects.toThrow('HTTP 401');
+    expect(bing.hits).toEqual([]);
+  });
+
   it('renders its own settings group', () => {
     const { world } = settingsWorld();
     const group = world.webUi!('en').config?.[0];
@@ -311,10 +415,30 @@ describe('the settings page', () => {
       'worlds.web-fetch.maxImageResults',
       'worlds.web-fetch.maxImageLinks',
       'worlds.web-fetch.pageMaxBytes',
+      'worlds.web-fetch.localFallback',
       'worlds.web-fetch.bingFallback',
       'worlds.web-fetch.timeoutMs',
     ]);
     expect(group?.schema.properties['worlds.web-fetch.maxChars']).toMatchObject({ type: 'integer', 'x-hot': true });
+  });
+});
+
+describe('the web-fetch settings text', () => {
+  it('is written in all eleven app languages', () => {
+    const keysOf = (language: (typeof LANGUAGES)[number]) => Object.keys(webFetchText(language)).sort();
+    for (const language of LANGUAGES) {
+      expect(keysOf(language)).toEqual(keysOf('en'));
+      expect(webFetchText(language).panelTitle.length).toBeGreaterThan(0);
+    }
+    expect(webFetchText('zh-Hant').panelTitle).toBe('快速設定');
+    expect(webFetchText('ja').panelTitle).toBe('クイック設定');
+    expect(webFetchText('ko').panelTitle).toBe('빠른 설정');
+    expect(webFetchText('fr').panelTitle).toBe('Configuration rapide');
+    expect(webFetchText('de').panelTitle).toBe('Schnelle Einrichtung');
+    expect(webFetchText('es-419').panelTitle).toBe('Configuración rápida');
+    expect(webFetchText('pt-BR').panelTitle).toBe('Configuração rápida');
+    expect(webFetchText('it').panelTitle).toBe('Configurazione rapida');
+    expect(webFetchText('ru').panelTitle).toBe('Быстрая настройка');
   });
 });
 

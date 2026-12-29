@@ -101,6 +101,17 @@ describe('openUrl', () => {
     expect(hits).toEqual([]);
   });
 
+  it('refuses IPv4 mapped into IPv6 before making a request', async () => {
+    const { origin, hits } = await serve((_path, res) => text(res, 'local'));
+    const port = new URL(origin).port;
+    for (const host of ['[::ffff:127.0.0.1]', '[::ffff:7f00:1]']) {
+      const error = await openUrl(`http://${host}:${port}/x`, { ...local, allowLocal: false }).catch((caught: unknown) => caught);
+      expect(error).toBeInstanceOf(OpenError);
+      expect((error as OpenError).kind).toBe('blocked');
+    }
+    expect(hits).toEqual([]);
+  });
+
   it('refuses a URL with credentials and a protocol it does not read', async () => {
     const credentials = await openUrl('http://user:pass@example.com/x', local).catch((caught: unknown) => caught);
     expect((credentials as OpenError).kind).toBe('blocked');

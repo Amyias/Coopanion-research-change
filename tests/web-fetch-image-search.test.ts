@@ -53,12 +53,27 @@ describe('searchImages', () => {
     expect(pixabay.hits[1]).not.toContain('lang=');
   });
 
-  it('caps the list at the configured count', async () => {
+  it('asks for at least three from Pixabay but caps the list at the configured count', async () => {
     const pixabay = await serve((_path, res) => json(res, {
       hits: [1, 2, 3, 4].map((n) => pixabayHit(`https://cdn.pixabay.com/${n}.jpg`)),
     }));
     const hits = await searchImages('corgi', options({ pixabayKey: 'k', pixabayBase: pixabay.origin, maxResults: 2 }));
     expect(hits).toHaveLength(2);
+    expect(pixabay.hits[0]).toContain('per_page=3');
+
+    await searchImages('corgi', options({ pixabayKey: 'k', pixabayBase: pixabay.origin, maxResults: 300 }));
+    expect(pixabay.hits[1]).toContain('per_page=200');
+  });
+
+  it('does not let Bing hide a refused Pixabay key when the fallback is off', async () => {
+    const pixabay = await serve((_path, res) => json(res, {}, 401));
+    const bing = await serve((_path, res) => json(res, {
+      data: [{ title: 'a corgi', image: 'https://cdn.example.com/corgi.jpg', source: 'example' }],
+    }));
+    await expect(searchImages('corgi', options({
+      pixabayKey: 'bad', pixabayBase: pixabay.origin, bingFallback: false, bingBase: bing.origin,
+    }))).rejects.toMatchObject({ kind: 'fetch', message: 'HTTP 401' });
+    expect(bing.hits).toEqual([]);
   });
 
   it('skips entries without a direct picture address', async () => {

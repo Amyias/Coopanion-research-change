@@ -3,6 +3,7 @@ import type { ToolDef } from 'cortico/core/types.ts';
 import { WEB_FETCH_DEFAULTS, WEB_FETCH_PIXABAY_SECRET, WEB_FETCH_SECRET, type WebFetchConfigSection } from './config.ts';
 import { ImageError, readImage, type ImageFailure, type ImageResult } from './image.ts';
 import { ImageSearchError, searchImages, type ImageHit } from './image-search.ts';
+import { readLocalPage } from './local.ts';
 import { readPageImages } from './page-images.ts';
 
 /** The API refuses a longer URL, and one with credentials in it. */
@@ -30,12 +31,22 @@ const URL_PARAMETERS = {
   required: ['url'],
 } as const;
 
+const PAGE_PARAMETERS = {
+  type: 'object',
+  additionalProperties: false,
+  properties: {
+    url: { type: 'string', minLength: 1, maxLength: URL_MAX, description: 'An absolute http or https URL with a host.' },
+    offset: { type: 'integer', minimum: 0, description: 'The character position to continue from, as stated by an earlier truncated receipt. Omit to start at the beginning.' },
+  },
+  required: ['url'],
+} as const;
+
 export const WEB_FETCH_TOOL_DECL: Omit<ToolDef, 'handler'> = {
   name: 'web_fetch',
   description:
-    'Read one web page as Markdown, then list the picture addresses it carries when the page allows a direct read; hand one to web_fetch_image to look at it. Use it when the person hands over a link or a search result needs its full text; web_search results usually carry enough summary on their own. One page per call.',
+    'Read one web page as Markdown or readable text, then list the picture addresses it carries when the page allows a direct read; hand one to web_fetch_image to look at it. Use it when the person hands over a link or a search result needs its full text; web_search results usually carry enough summary on their own. A long page is cut at the receipt limit and states the offset for the next call; call again with that offset to continue. When a key is set the page goes through DeepSeek Fetch API; without one, or when that request fails, it is read directly from this machine. One page per call.',
   tags: ['read'],
-  parameters: URL_PARAMETERS,
+  parameters: PAGE_PARAMETERS,
 };
 
 export const WEB_FETCH_IMAGE_TOOL_DECL: Omit<ToolDef, 'handler'> = {
@@ -142,6 +153,33 @@ async function fetchPage(opts: WebFetchOptions, key: string, url: string): Promi
   throw lastError instanceof Error ? lastError : new Error(String(lastError));
 }
 
+/** The Fetch API when a key is set and it answers; otherwise, or on failure, this machine. */
+async function readPage(opts: WebFetchOptions, key: string, url: string): Promise<{ title: string; content: string }> {
+  const local = opts.cfg.localFallback !== false;
+  const localOptions = {
+    timeoutMs: opts.cfg.timeoutMs,
+    maxBytes: opts.cfg.pageMaxBytes,
+    ...(opts.allowLocal ? { allowLocal: true } : {}),
+  };
+  const detail = (error: unknown): string => (error instanceof Error ? error.message : String(error));
+  if (key) {
+    try {
+      const page = await fetchPage(opts, key, url);
+      if (page.content || !local) return page;
+      const fallback = await readLocalPage(url, localOptions).catch(() => null);
+      return fallback?.content ? fallback : page;
+    } catch (apiError) {
+      if (!local) throw apiError;
+      try {
+        return await readLocalPage(url, localOptions);
+      } catch (localError) {
+        throw new Error(`${detail(apiError)}; local read also failed: ${detail(localError)}`);
+      }
+    }
+  }
+  return readLocalPage(url, localOptions);
+}
+
 /** The tool, with everything it needs handed in: the tests point it at a local server and a scripted secret. */
 export function webFetchTool(opts: WebFetchOptions): ToolDef {
   return {
@@ -150,19 +188,29 @@ export function webFetchTool(opts: WebFetchOptions): ToolDef {
       const url = fetchableUrl(typeof args.url === 'string' ? args.url.trim() : '');
       if (!url) return '[bad input] url must be an absolute http or https URL with a host and no credentials';
       const key = opts.secret(WEB_FETCH_SECRET).trim();
-      if (!key) return `[tool failed] web fetch is not configured (missing ${WEB_FETCH_SECRET})`;
+      if (!key && opts.cfg.localFallback === false) return `[tool failed] web fetch is not configured (missing ${WEB_FETCH_SECRET})`;
+      const rawOffset = args.offset;
+      if (rawOffset !== undefined && (typeof rawOffset !== 'number' || !Number.isInteger(rawOffset) || rawOffset < 0)) {
+        return '[bad input] offset must be a non-negative integer';
+      }
+      const offset = (rawOffset as number | undefined) ?? 0;
       let page: { title: string; content: string };
       try {
-        page = await fetchPage(opts, key, url);
+        page = await readPage(opts, key, url);
       } catch (error) {
         return `[fetch failed] ${error instanceof Error ? error.message : String(error)}`;
       }
       if (!page.content) return `[fetch failed] no content returned for ${url}`;
-      const content = page.content.length > opts.cfg.maxChars
-        ? `${page.content.slice(0, opts.cfg.maxChars)}\n…(truncated: ${page.content.length} characters in all)`
-        : page.content;
-      const lines = [`web_fetch: ${url}`, page.title || '(untitled)', '', content];
-      const images = opts.cfg.maxImageLinks > 0
+      if (offset >= page.content.length) {
+        return `[bad input] offset ${offset} is past the end of the page (${page.content.length} characters)`;
+      }
+      const rest = page.content.slice(offset);
+      const end = offset + opts.cfg.maxChars;
+      const content = rest.length > opts.cfg.maxChars
+        ? `${rest.slice(0, opts.cfg.maxChars)}\n…(characters ${offset + 1}–${end} of ${page.content.length}; call web_fetch with offset ${end} to continue)`
+        : rest;
+      const lines = [offset > 0 ? `web_fetch: ${url} (from character ${offset + 1})` : `web_fetch: ${url}`, page.title || '(untitled)', '', content];
+      const images = offset === 0 && opts.cfg.maxImageLinks > 0
         ? await readPageImages(url, {
           timeoutMs: Math.min(opts.cfg.timeoutMs, 5000),
           maxBytes: opts.cfg.pageMaxBytes,
@@ -204,7 +252,13 @@ export function imageFetchTool(opts: WebFetchOptions): ToolDef {
         return `[fetch failed] ${error instanceof Error ? error.message : String(error)}`;
       }
       const parsed = new URL(url);
-      const named = decodeURIComponent(parsed.pathname.split('/').filter(Boolean).pop() ?? '');
+      const rawName = parsed.pathname.split('/').filter(Boolean).pop() ?? '';
+      let named: string;
+      try {
+        named = decodeURIComponent(rawName);
+      } catch {
+        named = rawName; // a stray '%' is literal in a file name
+      }
       const name = (named.slice(0, 80) || `image.${image.mime.split('/')[1]}`).replace(/[^\w.-]/g, '_');
       return {
         text: `web image: ${url} · ${image.mime} · ${sizeOf(image.size)}`,

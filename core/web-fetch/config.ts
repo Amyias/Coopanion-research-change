@@ -21,8 +21,10 @@ export interface WebFetchConfigSection extends WorldSection {
   maxImageResults: number;
   /** Picture addresses listed under a page read; the page itself is read through the API and not bounded by this. */
   maxImageLinks: number;
-  /** A page whose HTML is larger than this is not searched for picture addresses. */
+  /** The source limit for a local read and for looking up picture addresses. */
   pageMaxBytes: number;
+  /** Read directly on this machine when there is no Fetch API key or that request fails. */
+  localFallback: boolean;
   /** Ask Bing's image search when Pixabay has no key or finds nothing. */
   bingFallback: boolean;
 }
@@ -90,6 +92,12 @@ export function webFetchConfigGroup(language: Language = 'zh'): ConfigGroup {
           'x-hot': true,
           description: t.pageMaxBytesDescription,
         },
+        'worlds.web-fetch.localFallback': {
+          type: 'boolean',
+          title: t.localFallbackTitle,
+          'x-hot': true,
+          description: t.localFallbackDescription,
+        },
         'worlds.web-fetch.bingFallback': {
           type: 'boolean',
           title: t.bingFallbackTitle,
@@ -118,5 +126,6 @@ export const WEB_FETCH_DEFAULTS = {
   maxImageResults: 8,
   maxImageLinks: 12,
   pageMaxBytes: 2 * 1024 * 1024,
+  localFallback: true,
   bingFallback: true,
 } as const satisfies WebFetchConfigSection;

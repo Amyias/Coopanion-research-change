@@ -75,8 +75,10 @@ const toHit = (title: unknown, url: unknown, credit: unknown, provider: ImagePro
 async function fromPixabay(query: string, opts: ImageSearchOptions, key: string): Promise<ImageHit[]> {
   const base = (opts.pixabayBase ?? PIXABAY_BASE).replace(/\/+$/, '');
   const language = searchLanguage(query);
+  // Pixabay refuses per_page below 3; the caller still gets only the number it asked for.
+  const perPage = Math.min(200, Math.max(3, opts.maxResults));
   const url = `${base}/?key=${encodeURIComponent(key)}&q=${encodeURIComponent(query)}&image_type=photo`
-    + `&per_page=${opts.maxResults}&safesearch=true${language ? `&lang=${language}` : ''}`;
+    + `&per_page=${perPage}&safesearch=true${language ? `&lang=${language}` : ''}`;
   const body = await getJson(url, {}, opts.timeoutMs);
   const hits = Array.isArray(body.hits) ? (body.hits as Array<Record<string, unknown>>) : [];
   return hits.flatMap((item) => {

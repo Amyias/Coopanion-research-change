@@ -19,15 +19,54 @@ export class OpenError extends Error {
   }
 }
 
-/** Loopback, private, link-local and multicast addresses, including the v4 forms mapped into v6. */
-function isLocalAddress(address: string): boolean {
-  if (address.includes(':')) {
-    const v6 = address.toLowerCase();
-    if (v6 === '::' || v6 === '::1') return true;
-    if (v6.startsWith('::ffff:')) return isLocalAddress(v6.slice(7));
-    return v6.startsWith('fc') || v6.startsWith('fd') || v6.startsWith('fe80:');
+/** The eight 16-bit groups of an IPv6 address (IPv4 tails included), or null when it is not one. */
+function ipv6Groups(address: string): number[] | null {
+  let text = address.toLowerCase();
+  const zone = text.indexOf('%');
+  if (zone >= 0) text = text.slice(0, zone);
+  const lastColon = text.lastIndexOf(':');
+  if (lastColon >= 0 && text.includes('.', lastColon)) {
+    const v4 = text.slice(lastColon + 1).split('.').map(Number);
+    if (v4.length !== 4 || v4.some((n) => !Number.isInteger(n) || n < 0 || n > 255)) return null;
+    text = `${text.slice(0, lastColon + 1)}${((v4[0] << 8) | v4[1]).toString(16)}:${((v4[2] << 8) | v4[3]).toString(16)}`;
   }
-  const parts = address.split('.').map(Number);
+  const halves = text.split('::');
+  if (halves.length > 2) return null;
+  const parse = (part: string): number[] | null => {
+    if (part === '') return [];
+    const groups = part.split(':').map((g) => (/^[0-9a-f]{1,4}$/.test(g) ? parseInt(g, 16) : NaN));
+    return groups.some((n) => Number.isNaN(n)) ? null : groups;
+  };
+  const left = parse(halves[0]);
+  const right = halves.length === 2 ? parse(halves[1]) : [];
+  if (!left || !right) return null;
+  if (halves.length === 2) {
+    const fill = 8 - left.length - right.length;
+    if (fill < 1) return null;
+    return [...left, ...Array(fill).fill(0), ...right];
+  }
+  return left.length === 8 ? left : null;
+}
+
+/** Loopback, private, link-local and multicast addresses, including the v4 forms mapped or embedded in v6. */
+function isLocalAddress(address: string): boolean {
+  const text = address.replace(/^\[|\]$/g, '').toLowerCase();
+  if (text.includes(':')) {
+    const groups = ipv6Groups(text);
+    if (!groups) return true;
+    const v4 = (hi: number, lo: number) => `${hi >> 8}.${hi & 255}.${lo >> 8}.${lo & 255}`;
+    if (groups.every((g) => g === 0)) return true;
+    if (groups.slice(0, 7).every((g) => g === 0) && groups[7] === 1) return true;
+    // IPv4-mapped (::ffff:a.b.c.d, written ::ffff:7f00:1 by URL parsing) and IPv4-compatible (::a.b.c.d)
+    if (groups.slice(0, 5).every((g) => g === 0) && groups[5] === 0xffff) return isLocalAddress(v4(groups[6], groups[7]));
+    if (groups.slice(0, 6).every((g) => g === 0)) return isLocalAddress(v4(groups[6], groups[7]));
+    if ((groups[0] & 0xfe00) === 0xfc00) return true;
+    if ((groups[0] & 0xffc0) === 0xfe80) return true;
+    if ((groups[0] & 0xffc0) === 0xfec0) return true;
+    if ((groups[0] & 0xff00) === 0xff00) return true;
+    return false;
+  }
+  const parts = text.split('.').map(Number);
   if (parts.length !== 4 || parts.some((part) => !Number.isInteger(part) || part < 0 || part > 255)) return true;
   const [a, b] = parts;
   return a === 0 || a === 10 || a === 127 || (a === 169 && b === 254) || (a === 172 && b >= 16 && b <= 31)
