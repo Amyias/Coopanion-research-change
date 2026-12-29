@@ -43,6 +43,7 @@ import { fileURLToPath } from 'node:url';
 import { unzipSync } from 'fflate';
 import { runCommand } from './run-command.ts';
 import { writeCoreModules } from './core-modules.ts';
+import { missingPackFiles } from './pack-required.ts';
 
 const ROOT = fileURLToPath(new URL('../', import.meta.url));
 const OUT = join(ROOT, 'build', 'app');
@@ -211,6 +212,11 @@ writeFileSync(join(OUT, 'package.json'), JSON.stringify(manifest, null, 2));
 if (process.platform === 'win32') await addMinGit(join(OUT, 'mingit'));
 const { modules, bytes } = await writeCoreModules(OUT);
 console.log(`core modules: ${modules} in ${(bytes / 1024 / 1024).toFixed(1)} MB`);
+const missingAssembled = missingPackFiles(OUT);
+if (missingAssembled.length > 0) {
+  console.error(`应用目录缺少必需文件:${missingAssembled.join('、')}(${relative(ROOT, OUT)})`);
+  process.exit(1);
+}
 console.log(`app directory ready: ${relative(ROOT, OUT)}`);
 
 const target = MAC ? '--mac' : process.platform === 'linux' ? '--linux' : '--win';
@@ -256,3 +262,9 @@ if (missing.length > 0) {
   process.exit(1);
 }
 console.log(`native packages in ${relative(ROOT, packed)}: ${NATIVE.join(', ')}`);
+const missingPacked = missingPackFiles(packed);
+if (missingPacked.length > 0) {
+  console.error(`打包出的应用缺少必需文件:${missingPacked.join('、')}(${relative(ROOT, packed)})`);
+  process.exit(1);
+}
+console.log(`packed files in ${relative(ROOT, packed)}: complete`);
