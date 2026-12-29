@@ -157,6 +157,18 @@ describe('web_fetch', () => {
     expect(out).not.toContain('color:red');
   });
 
+  it('stops at the end of the main content and states where the rest of the page starts', async () => {
+    const { origin } = await serveGet((_path, res) => {
+      res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' });
+      res.end('<title>t</title><nav>menu words</nav><main>0123456789abcde</main>');
+    });
+    const read = (offset?: number) => tool(origin, { secret: '', localFallback: true, maxChars: 10 })
+      .handler({ url: `${origin}/a`, ...(offset === undefined ? {} : { offset }) }, {} as never);
+    expect(await read()).toBe(`web_fetch: ${origin}/a\nt\n\n0123456789\n…(characters 1–10 of 27, the first 17 of them the main content; call web_fetch with offset 10 to continue)`);
+    expect(await read(10)).toBe(`web_fetch: ${origin}/a (from character 11)\nt\n\nabcde\n…(the main content ends here; the rest of the page, 10 characters such as navigation and sidebars, starts at offset 17)`);
+    expect(await read(17)).toBe(`web_fetch: ${origin}/a (from character 18)\nt\n\nmenu words`);
+  });
+
   it('reads directly when the Fetch API refuses, and refuses the local network', async () => {
     const { baseUrl } = await api(() => ({ status: 401, body: { error: { message: 'bad key' } } }));
     const { origin, hits } = await serveGet((_path, res) => {

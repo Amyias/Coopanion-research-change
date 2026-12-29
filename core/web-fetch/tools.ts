@@ -5,6 +5,7 @@ import { ImageError, readImage, type ImageFailure, type ImageResult } from './im
 import { ImageSearchError, searchImages, type ImageHit } from './image-search.ts';
 import { readLocalPage } from './local.ts';
 import { readPageImages } from './page-images.ts';
+import type { PageText } from './page-text.ts';
 
 /** The API refuses a longer URL, and one with credentials in it. */
 const URL_MAX = 8192;
@@ -44,7 +45,7 @@ const PAGE_PARAMETERS = {
 export const WEB_FETCH_TOOL_DECL: Omit<ToolDef, 'handler'> = {
   name: 'web_fetch',
   description:
-    'Read one web page as Markdown or readable text, then list the picture addresses it carries when the page allows a direct read; hand one to web_fetch_image to look at it. Use it when the person hands over a link or a search result needs its full text; web_search results usually carry enough summary on their own. A long page is cut at the receipt limit and states the offset for the next call; call again with that offset to continue. When a key is set the page goes through DeepSeek Fetch API; without one, or when that request fails, it is read directly from this machine. One page per call.',
+    'Read one web page as Markdown or readable text, then list the picture addresses it carries when the page allows a direct read; hand one to web_fetch_image to look at it. Use it when the person hands over a link or a search result needs its full text; web_search results usually carry enough summary on their own. A long page is cut at the receipt limit and states the offset for the next call; call again with that offset to continue. When a key is set the page goes through DeepSeek Fetch API; without one, or when that request fails, it is read directly from this machine: its main content comes first, and the receipt states the offset where the rest of the page, such as navigation and sidebars, starts. One page per call.',
   tags: ['read'],
   parameters: PAGE_PARAMETERS,
 };
@@ -114,7 +115,7 @@ function fetchableUrl(raw: string): string | null {
   return url.href;
 }
 
-async function fetchPage(opts: WebFetchOptions, key: string, url: string): Promise<{ title: string; content: string }> {
+async function fetchPage(opts: WebFetchOptions, key: string, url: string): Promise<PageText> {
   let lastError: unknown;
   const base = (opts.cfg.baseUrl.trim() || WEB_FETCH_DEFAULTS.baseUrl).replace(/\/+$/, '');
   for (let attempt = 0; attempt <= RETRY_DELAYS_MS.length; attempt++) {
@@ -139,10 +140,8 @@ async function fetchPage(opts: WebFetchOptions, key: string, url: string): Promi
         throw error;
       }
       const page = JSON.parse(body) as { title?: unknown; content?: unknown };
-      return {
-        title: typeof page.title === 'string' ? page.title : '',
-        content: typeof page.content === 'string' ? page.content : '',
-      };
+      const content = typeof page.content === 'string' ? page.content : '';
+      return { title: typeof page.title === 'string' ? page.title : '', content, mainEnd: content.length };
     } catch (error) {
       if (error instanceof FetchError && !retryable(error.status)) throw error;
       lastError = error;
@@ -154,7 +153,7 @@ async function fetchPage(opts: WebFetchOptions, key: string, url: string): Promi
 }
 
 /** The Fetch API when a key is set and it answers; otherwise, or on failure, this machine. */
-async function readPage(opts: WebFetchOptions, key: string, url: string): Promise<{ title: string; content: string }> {
+async function readPage(opts: WebFetchOptions, key: string, url: string): Promise<PageText> {
   const local = opts.cfg.localFallback !== false;
   const localOptions = {
     timeoutMs: opts.cfg.timeoutMs,
@@ -180,6 +179,25 @@ async function readPage(opts: WebFetchOptions, key: string, url: string): Promis
   return readLocalPage(url, localOptions);
 }
 
+/**
+ * At most `maxChars` characters of the page from `offset`, and where to go on when there is more. A cut never
+ * runs from the main content into the rest of the page.
+ */
+function pageSlice({ content, mainEnd }: PageText, offset: number, maxChars: number): string {
+  const inMain = offset < mainEnd;
+  const limit = inMain ? mainEnd : content.length;
+  const end = Math.min(offset + maxChars, limit);
+  const text = content.slice(offset, end);
+  if (end < limit) {
+    const main = inMain && mainEnd < content.length ? `, the first ${mainEnd} of them the main content` : '';
+    return `${text}\n…(characters ${offset + 1}–${end} of ${content.length}${main}; call web_fetch with offset ${end} to continue)`;
+  }
+  if (end < content.length) {
+    return `${text.trimEnd()}\n…(the main content ends here; the rest of the page, ${content.length - end} characters such as navigation and sidebars, starts at offset ${end})`;
+  }
+  return text;
+}
+
 /** The tool, with everything it needs handed in: the tests point it at a local server and a scripted secret. */
 export function webFetchTool(opts: WebFetchOptions): ToolDef {
   return {
@@ -194,7 +212,7 @@ export function webFetchTool(opts: WebFetchOptions): ToolDef {
         return '[bad input] offset must be a non-negative integer';
       }
       const offset = (rawOffset as number | undefined) ?? 0;
-      let page: { title: string; content: string };
+      let page: PageText;
       try {
         page = await readPage(opts, key, url);
       } catch (error) {
@@ -204,12 +222,7 @@ export function webFetchTool(opts: WebFetchOptions): ToolDef {
       if (offset >= page.content.length) {
         return `[bad input] offset ${offset} is past the end of the page (${page.content.length} characters)`;
       }
-      const rest = page.content.slice(offset);
-      const end = offset + opts.cfg.maxChars;
-      const content = rest.length > opts.cfg.maxChars
-        ? `${rest.slice(0, opts.cfg.maxChars)}\n…(characters ${offset + 1}–${end} of ${page.content.length}; call web_fetch with offset ${end} to continue)`
-        : rest;
-      const lines = [offset > 0 ? `web_fetch: ${url} (from character ${offset + 1})` : `web_fetch: ${url}`, page.title || '(untitled)', '', content];
+      const lines = [offset > 0 ? `web_fetch: ${url} (from character ${offset + 1})` : `web_fetch: ${url}`, page.title || '(untitled)', '', pageSlice(page, offset, opts.cfg.maxChars)];
       const images = offset === 0 && opts.cfg.maxImageLinks > 0
         ? await readPageImages(url, {
           timeoutMs: Math.min(opts.cfg.timeoutMs, 5000),

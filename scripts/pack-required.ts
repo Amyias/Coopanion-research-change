@@ -13,6 +13,7 @@ export const REQUIRED_APP_FILES = [
   'core/web-fetch/world.ts',
   'core/web-fetch/tools.ts',
   'core/web-fetch/local.ts',
+  'core/web-fetch/html.ts',
   'core/web-fetch/webui/client.ts',
   'build/console/index.html',
   'build/console/index.js',
@@ -22,6 +23,7 @@ export const REQUIRED_APP_FILES = [
   'node_modules/cortico-world-desktop-pet/package.json',
   'node_modules/cortico-provider-coo/package.json',
   'node_modules/cortico-bot-coo/package.json',
+  'node_modules/htmlparser2/package.json',
   'LICENSE',
   'NOTICE',
 ] as const;
