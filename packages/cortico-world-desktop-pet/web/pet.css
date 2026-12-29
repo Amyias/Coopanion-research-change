@@ -298,10 +298,10 @@ body.desk .floor{display:none}
 .b-own button[type="submit"]{flex:none; display:grid; place-items:center; width:26px; height:26px; padding:0; border-radius:50%; border:0; background:var(--text); color:var(--surface); cursor:pointer; transition:background var(--motion-fast), opacity var(--motion-fast)}
 .b-own:not(.over) button[type="submit"]:hover{background:var(--skin-eye)}
 .b-own button[type="submit"] svg{width:15px; height:15px}
-.b-expand{flex:none; display:grid; place-items:center; width:26px; height:26px; padding:0; border:0; border-radius:50%; background:none; color:var(--muted); cursor:pointer}
-.b-expand:hover{color:var(--text)}
-.b-expand svg{width:15px; height:15px; fill:none; stroke:currentColor; stroke-width:1.6px; stroke-linecap:round; stroke-linejoin:round}
-.b-expand svg *{vector-effect:non-scaling-stroke}
+.b-expand, .b-attach{flex:none; display:grid; place-items:center; width:26px; height:26px; padding:0; border:0; border-radius:50%; background:none; color:var(--muted); cursor:pointer}
+.b-expand:hover, .b-attach:hover{color:var(--text)}
+.b-expand svg, .b-attach svg{width:15px; height:15px; fill:none; stroke:currentColor; stroke-width:1.6px; stroke-linecap:round; stroke-linejoin:round}
+.b-expand svg *, .b-attach svg *{vector-effect:non-scaling-stroke}
 .b-opt.dim, .b-own.dim{opacity:.35}
 /* pictures pasted into the typing box: one row of thumbnails above it; the box holds no more than fits */
 .b-imgs{display:flex; gap:6px; margin-bottom:8px}
@@ -309,6 +309,13 @@ body.desk .floor{display:none}
 .b-img{position:relative; flex:none; width:calc(44px * var(--bubble-size, 1)); height:calc(44px * var(--bubble-size, 1)); border-radius:8px; overflow:hidden; border:1px solid var(--line); background:var(--bg)}
 .b-img img{display:block; width:100%; height:100%; object-fit:cover}
 .b-img button{position:absolute; top:2px; right:2px; width:18px; height:18px; padding:0; border:0; border-radius:50%; background:rgba(0,0,0,.55); color:#fff; font-size:13px; line-height:18px; cursor:pointer}
+/* files attached in the typing box: a row each under the pictures, the name cut to one line */
+.b-files{display:flex; flex-direction:column; gap:4px; margin-bottom:8px}
+.b-files[hidden]{display:none}
+.b-file{display:flex; align-items:center; gap:6px; min-width:0; padding:3px 4px 3px 8px; border-radius:8px; border:1px solid var(--line); background:var(--bg); font-size:calc(12.5px * var(--bubble-font, 1)); color:var(--text)}
+.b-file span{flex:1; min-width:0; overflow:hidden; white-space:nowrap; text-overflow:ellipsis}
+.b-file button{flex:none; width:18px; height:18px; padding:0; border:0; border-radius:50%; background:none; color:var(--muted); font-size:14px; line-height:18px; cursor:pointer}
+.b-file button:hover{color:var(--text)}
 .b-note{margin-top:6px}
 /* an app's conversation: one step per bubble, with the answer's controls under Coo's line */
 .d-mark{color:var(--skin-eye); font-weight:700}

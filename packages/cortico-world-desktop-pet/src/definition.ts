@@ -10,13 +10,14 @@ import type { Answer } from './cua/engine-ipc.ts';
 import { CUA_OFF_TOOL_DECLS, CUA_TOOL_DECLS } from './cua/tools.ts';
 import { petToolDecls } from './tools.ts';
 import { ALARM_TOOL_DECLS } from './alarms.ts';
+import { DOCUMENT_TOOL_DECL } from './documents.ts';
 import { NOTICE_EVENTS, type PetAppAssembly } from './notice.ts';
 import { SELF_TYPE } from './chat.ts';
 import { petText } from './i18n/index.ts';
 
 /** Every tool the World can give (the computer-use ones while computer use is on, the way to its switch while it is off, the alarm ones with `DesktopPetAssembly.app`) and every event it pushes. */
 const DESCRIBE: WorldDescribe = {
-  tools: describeTools([...petToolDecls(), ...CUA_OFF_TOOL_DECLS, ...CUA_TOOL_DECLS, ...ALARM_TOOL_DECLS], {
+  tools: describeTools([...petToolDecls(), DOCUMENT_TOOL_DECL, ...CUA_OFF_TOOL_DECLS, ...CUA_TOOL_DECLS, ...ALARM_TOOL_DECLS], {
     pet_say: { zh: '在桌宠头顶的气泡里说话,可在话里穿插表情与动作。', en: 'Speaks in a bubble above the pet, with expressions and motions in between.' },
     pet_ask: { zh: '弹出带至多 3 个选项的提问气泡,回答之后作为事件送回。', en: 'Asks a question in a bubble with up to 3 options; the answer comes back later as an event.' },
     pet_move_to: { zh: '沿屏幕底边走到或跑到某个位置,或去形象包自带的目标。', en: "Walks or runs along the bottom edge of the screen to a position, or goes to one of the figure pack's own targets." },
@@ -24,6 +25,7 @@ const DESCRIBE: WorldDescribe = {
     pet_quiet: { zh: '安静一段时间:关掉音效、停止走动,到时恢复。', en: 'Keeps quiet for a while: sound effects off and standing still until the time is up.' },
     pet_act: { zh: '不说话,播放一串表情或动作。', en: 'Plays a sequence of expressions or motions without speaking.' },
     pet_see_self: { zh: '取一张桌宠身体此刻在屏幕上的图,不含气泡和桌面。', en: "Takes a picture of the pet's body as it is on screen right now, without bubbles or the desktop." },
+    read_document: { zh: '读使用者附在消息里的文件:PDF、Word、PPT 或纯文本。', en: 'Reads a file the person attached to a message: PDF, Word, PowerPoint or plain text.' },
     pet_cua_open_settings: { zh: '电脑操作关着时,把设置窗口打开到它的开关,附风险说明。', en: 'While computer use is off, opens the settings window at its switch, with what it risks.' },
     pet_cua_screenshot: { zh: '截取一块显示器,附鼠标位置与前台窗口标题。', en: 'Captures one display, with the pointer position and the foreground window title.' },
     pet_cua_zoom: { zh: '从屏幕重新截取截图里的一块,读看不清的小字。', en: 'Captures a region of the screenshot again from the screen, for small text.' },
@@ -113,7 +115,7 @@ export interface DesktopPetAssembly {
   language?(): Language;
   /** Called with each answer to computer use's question in the pet's bubble. */
   onCuaAnswer?(answer: Answer): void;
-  /** The key DeepSeek's paid tool APIs (the natural voice) are called with; see `DesktopPetWorldOptions.deepseekKey`. */
+  /** The key DeepSeek's paid tool APIs (the natural voice, reading files) are called with; see `DesktopPetWorldOptions.deepseekKey`. */
   deepseekKey?(): string;
   /** What the app has to tell the bot, and the bot's alarms; see `PetAppAssembly`. */
   app?: PetAppAssembly;
@@ -153,6 +155,7 @@ export function desktopPetDefinition(assembly: DesktopPetAssembly = {}): WorldDe
         language: () => assembly.language?.() ?? 'zh',
         onCuaAnswer: (answer) => assembly.onCuaAnswer?.(answer),
         deepseekKey: () => assembly.deepseekKey?.() ?? '',
+        documentsDir: () => join(ctx.dataDir, 'documents'),
         app: assembly.app,
       });
       assembly.onCreate?.(world);

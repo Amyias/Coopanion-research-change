@@ -174,6 +174,12 @@ const es419: Translation<PetText> = {
     failed: (why: string) => `No se pudo eliminar: ${why}`,
   },
 
+  documents: {
+    tooLarge: (mb: number) => `El archivo es demasiado grande: PDF, Word y PowerPoint hasta ${mb} MB, texto hasta 4 MB`,
+    unsupported: "Solo se pueden leer archivos PDF, Word (doc, docx), PowerPoint (ppt, pptx) y de texto",
+    empty: "Este archivo está vacío",
+    noKey: "Para leer archivos PDF, Word y PowerPoint se usa la clave de DeepSeek de tu servicio de chat. No se encontró, o Clave de DeepSeek compartida está desactivada.",
+  },
   naturalVoice: {
     sample: (name: string) => `Hola, soy ${name}. Así voy a sonar de ahora en adelante.`,
     notShown: "Coo no está en el escritorio. Haz que salga primero y vuelve a intentarlo.",

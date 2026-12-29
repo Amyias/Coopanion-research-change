@@ -38,6 +38,7 @@ import {
 } from './config.ts';
 import { capFor, cutChars, petText, type PetText } from './i18n/index.ts';
 import { SpeechText, speechTextSteps } from './speech/index.ts';
+import { DOCUMENT_MAX_BYTES, Documents, type DocumentInfo } from './documents.ts';
 import { DeepSeekVoice, VoiceError, speaksLanguage, voiceCharSeconds, type NaturalVoice } from './speech/deepseek-voice.ts';
 import { PetServer, type PageMessage } from './server.ts';
 import { StatusTracker, type DescribeTool } from './status.ts';
@@ -116,6 +117,8 @@ const IMAGE_MAX_BYTES = 8 * 1024 * 1024;
 const SAY_IMAGE_TTL_MS = 10 * 60_000;
 const IMAGE_MIMES = new Set(['image/jpeg', 'image/png', 'image/webp', 'image/gif']);
 /** How often config edits from the console reach the pages: short enough that the size slider moves the pet with it. */
+/** Files one message may carry, as BOX_FILES in web/pet-app.js. */
+const DOCUMENTS_A_MESSAGE = 3;
 const PREFS_SYNC_MS = 150;
 /** How old the key read for the natural voice's state may be. */
 const VOICE_KEY_MS = 2000;
@@ -291,7 +294,9 @@ export interface DesktopPetWorldOptions {
   replyLanguage?: () => string | null;
   /** Called with each answer to computer use's question, asked in the pet's bubble. */
   onCuaAnswer?: (answer: Answer) => void;
-  /** The key DeepSeek's paid tool APIs (the natural voice) are called with, read at each use; empty when there is none. */
+  /** Where the files the person attaches are kept (documents.ts); without it the World takes none. */
+  documentsDir?: () => string;
+  /** The key DeepSeek's paid tool APIs (the natural voice, reading files) are called with, read at each use; empty when there is none. */
   deepseekKey?: () => string;
   /** Where those APIs are; tests pass a local one. */
   deepseekTools?: string;
@@ -427,6 +432,8 @@ export class DesktopPetWorld implements World {
   private readonly server: PetServer;
   /** The syllables of the pet page's speech; its dictionaries load the first time a text needs them. */
   private readonly speechText = new SpeechText(SPEECH_DATA, join(WEB_DIR, 'speech', 'zh.json'));
+  /** The files the person attached; null in an app that gives no place to keep them. */
+  private readonly documents: Documents | null;
   /** The natural voice that can take the syllables' place. */
   private readonly naturalVoice: DeepSeekVoice;
   /** The key read for the settings sent to the pages, which are compared every PREFS_SYNC_MS. */
@@ -575,6 +582,10 @@ export class DesktopPetWorld implements World {
     this.segmenter = new Segmenter(this.segmentConfig(), FRAME_MS);
     this.segmenter.setSink(this.sink);
     this.store = new RuntimeStore({ runtimesRoot: opts.runtimesRoot, modelsDir: opts.modelsDir, fetchImpl: opts.fetchImpl, funasrModel: opts.funasrModel, whisperModel: opts.whisperModel, text: () => this.ui });
+    const { documentsDir } = this.opts;
+    this.documents = documentsDir ? new Documents({
+      dir: documentsDir, key: () => this.opts.deepseekKey?.() ?? '', baseUrl: this.opts.deepseekTools, text: () => this.t.documents,
+    }) : null;
     this.naturalVoice = new DeepSeekVoice({ key: () => this.opts.deepseekKey?.() ?? '', baseUrl: this.opts.deepseekTools });
     this.server = new PetServer({
       port: () => this.cfg.port,
@@ -596,6 +607,8 @@ export class DesktopPetWorld implements World {
       text: () => this.ui,
       overlay: () => this.cfg.window.exportOverlay,
       speech: (text) => this.speechText.units(text, this.appLanguage),
+      document: this.documents ? (name, bytes) => this.takeDocument(name, bytes) : undefined,
+      documentMax: DOCUMENT_MAX_BYTES,
       voice: (text, signal) => {
         const voice = this.voiceInForce();
         if (!voice) throw new VoiceError('noKey');
@@ -1048,6 +1061,37 @@ export class DesktopPetWorld implements World {
     };
   }
 
+  /* ---------- files the person attaches ---------- */
+
+  /** Keeps a file attached in the typing box, or says in the app language why the bot cannot read it. */
+  private async takeDocument(name: string, bytes: Uint8Array | null): Promise<DocumentInfo | { error: string }> {
+    const t = this.ui.documents;
+    const got = bytes ? await this.documents!.add(name, bytes) : 'tooLarge';
+    if (got === 'tooLarge') return { error: t.tooLarge(DOCUMENT_MAX_BYTES / 1048576) };
+    if (typeof got === 'string') return { error: t[got] };
+    return got.paid && !this.opts.deepseekKey?.() ? { error: t.noKey } : got;
+  }
+
+  /** What the typing box sent: text, pictures and the ids of the files kept by `takeDocument`. */
+  private async onTyped(msg: PageMessage): Promise<void> {
+    const text = typeof msg.text === 'string' ? msg.text.trim().slice(0, BOX_TEXT_MAX) : '';
+    const images = parseChatImages(msg.images, this.userName, petText(this.appLanguage).chat, this.t);
+    if (!images.ok) { this.log?.warn(`打字框发来的图片没有收下:${images.reason}`); return; }
+    const files: DocumentInfo[] = [];
+    if (Array.isArray(msg.documents)) {
+      for (const id of msg.documents.slice(0, DOCUMENTS_A_MESSAGE)) {
+        const info = await this.documents?.info(id);
+        if (info) files.push(info);
+      }
+    }
+    if (!text && images.blobs.length === 0 && !files.length) return;
+    const typed = this.t.typed(this.userName, text);
+    // the chat page shows the files by name under the text
+    const shown = [text, ...files.map((f) => `📄 ${f.name}`)].filter(Boolean).join('\n');
+    void this.push('desktop-pet.message', 'desktop-pet.text', files.length ? `${typed}\n${this.t.attached(this.userName, files)}` : typed, 'preempt',
+      { meta: { via: 'bubble', text: shown }, ...(images.blobs.length ? { blobs: images.blobs } : {}) });
+  }
+
   /* ---------- the natural voice ---------- */
 
   /** The natural voice picked for the speech; null with the syllables picked. */
@@ -1427,15 +1471,7 @@ export class DesktopPetWorld implements World {
         return;
       }
       case 'visibility': this.petHidden = msg.hidden === true; this.tellDesktop(); return;
-      case 'text': {
-        const text = typeof msg.text === 'string' ? msg.text.trim().slice(0, BOX_TEXT_MAX) : '';
-        const images = parseChatImages(msg.images, this.userName, petText(this.appLanguage).chat, this.t);
-        if (!images.ok) { this.log?.warn(`打字框发来的图片没有收下:${images.reason}`); return; }
-        if (!text && images.blobs.length === 0) return;
-        void this.push('desktop-pet.message', 'desktop-pet.text', this.t.typed(this.userName, text), 'preempt',
-          { meta: { via: 'bubble', text }, ...(images.blobs.length ? { blobs: images.blobs } : {}) });
-        return;
-      }
+      case 'text': void this.onTyped(msg); return;
       case 'expand': {
         const text = typeof msg.text === 'string' ? msg.text.slice(0, CHAT_TEXT_MAX) : '';
         const images = draftImages(msg.images);
@@ -2426,6 +2462,7 @@ export class DesktopPetWorld implements World {
       pet_cua_open_settings: async () => this.openCuaSettings(),
     };
     const own = petToolDecls(this.appLanguage).map((decl) => ({ ...decl, handler: handlers[decl.name], ...(decl.name === 'pet_move_to' ? { interruptible: true } : {}) }));
+    if (this.documents) own.push(this.documents.tool());
     const alarms = this.notices?.tools() ?? [];
     if (this.cuaOn) return [...own, ...this.cua.tools(), ...alarms];
     return this.cuaCanOpen ? [...own, ...CUA_OFF_TOOL_DECLS.map((decl) => ({ ...decl, handler: handlers[decl.name] })), ...alarms] : [...own, ...alarms];

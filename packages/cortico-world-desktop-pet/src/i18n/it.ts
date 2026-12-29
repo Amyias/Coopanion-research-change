@@ -174,6 +174,12 @@ const it: Translation<PetText> = {
     failed: (why: string) => `Eliminazione non riuscita: ${why}`,
   },
 
+  documents: {
+    tooLarge: (mb: number) => `Il file è troppo grande: PDF, Word e PowerPoint fino a ${mb} MB, testo fino a 4 MB`,
+    unsupported: "Si possono leggere solo file PDF, Word (doc, docx), PowerPoint (ppt, pptx) e di testo",
+    empty: "Questo file è vuoto",
+    noKey: "Per leggere file PDF, Word e PowerPoint si usa la chiave DeepSeek del tuo servizio di chat. Non è stata trovata, oppure Chiave DeepSeek condivisa è disattivata.",
+  },
   naturalVoice: {
     sample: (name: string) => `Ciao, sono ${name}. D'ora in poi parlerò così.`,
     notShown: "Coo non è sul desktop. Fallo uscire e riprova.",

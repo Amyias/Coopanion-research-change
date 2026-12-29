@@ -16,6 +16,10 @@ export default {
   /** The typing bubble's button that carries the draft to the Chat page in the settings window. */
   'bubble.expand': 'Continue on the Chat page',
   /** Pictures pasted into the typing box: the remove button on a thumbnail, and the notes below the box. */
+  'bubble.attach': "Attach files (PDF, Word, PowerPoint, text)",
+  'bubble.removeFile': "Remove file",
+  'bubble.tooManyFiles': "Up to {max} files at a time",
+  'bubble.filePaid': "When {bot} reads a PDF, Word or PowerPoint file, it is sent to DeepSeek and charged to your balance by the page.",
   'bubble.removeImage': 'Remove image',
   'bubble.tooManyImages': 'The box holds at most {max} images',
   'bubble.imageUnreadable': 'This image could not be read',

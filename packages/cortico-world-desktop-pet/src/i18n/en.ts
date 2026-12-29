@@ -198,6 +198,12 @@ const en: PetText = {
   },
 
   /** The bubble in which the pet asks the person's consent to a change of settings: the question, its three buttons, and how each change is said */
+  documents: {
+    tooLarge: (mb: number) => `The file is too large: PDF, Word and PowerPoint up to ${mb} MB, text up to 4 MB`,
+    unsupported: "Only PDF, Word (doc, docx), PowerPoint (ppt, pptx) and plain text files can be read",
+    empty: "This file is empty",
+    noKey: "Reading PDF, Word and PowerPoint files uses the DeepSeek key of your chat service. None was found, or Shared DeepSeek key is off.",
+  },
   naturalVoice: {
     sample: (name: string) => `Hello, I'm ${name}. This is how I'll sound from now on.`,
     notShown: "Coo is not on the desktop. Bring it out first, then try again.",

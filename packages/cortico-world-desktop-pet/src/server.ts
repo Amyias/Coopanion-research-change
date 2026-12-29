@@ -9,6 +9,8 @@
  * - `POST /api/speech` (`{ text }`): the syllables the pet page's speech plays for a bubble's text (src/speech).
  * - `POST /api/voice` (`{ text }`): that text in the natural voice, 24 kHz 16-bit mono PCM as it is synthesized
  *   (src/speech/deepseek-voice.ts); a connection that breaks off before the end means it did not come whole.
+ * - `POST /api/document?name=…` (the file's bytes): keeps a file for the bot to read and answers `{ id, name, paid }`,
+ *   or an `error` to show (src/documents.ts).
  * - `/api/figures`: the figure packs (src/packs.ts) the pages may load, Coo's first, each with whether it
  *   can be uninstalled (`removable`); `/packs/<id>/…`: an installed pack's files (a built-in one is under
  *   `/web/`). `/api/figures/status`: the installed packs that did not load and why, and whether packs can be
@@ -44,6 +46,7 @@ import { MANIFEST_FILE, packFile, type FigurePack, type PackProblem } from './pa
 import { BUNDLE_TYPE, IMPORT_LARGE, PACK_DEPTH, filesFromBundle, filesFromZip, type PackImporter } from './pack-import.ts';
 import { petText, type PetText } from './i18n/index.ts';
 import type { SpeechUnit } from './speech/index.ts';
+import type { DocumentInfo } from './documents.ts';
 
 const MIME: Record<string, string> = {
   '.html': 'text/html; charset=utf-8',
@@ -105,6 +108,9 @@ export interface PetServerOptions {
   speech?(text: string): SpeechUnit[];
   /** `text` in the natural voice, once it is certain to be read; `POST /api/voice` answers 502 with the reason it throws. */
   voice?(text: string, signal: AbortSignal): Promise<AsyncIterable<Uint8Array>>;
+  /** Takes a file the person attached, null for one over `documentMax` bytes; `POST /api/document` answers 404 without it. */
+  document?(name: string, bytes: Uint8Array | null): Promise<DocumentInfo | { error: string }>;
+  documentMax?: number;
 }
 
 export class PetServer {
@@ -398,6 +404,11 @@ export class PetServer {
       await pipeline(Readable.from(audio), res).catch(() => {});
       return;
     }
+    if (req.method === 'POST' && path === '/api/document') {
+      if (!this.opts.document) { res.writeHead(404).end(); return; }
+      const out = await this.opts.document(url.searchParams.get('name') ?? '', await readBytes(req, this.opts.documentMax));
+      return json(res, 'error' in out ? 400 : 200, out);
+    }
     if (req.method === 'GET' && path === '/api/looks') return json(res, 200, this.opts.looks());
     if (req.method === 'POST' && path === '/api/looks') {
       const msg = parse(await readBody(req) ?? '');
@@ -502,11 +513,13 @@ function json(res: ServerResponse, status: number, body: unknown): void {
 }
 
 /** The body of `req`, or null when it is longer than `max` bytes or breaks off. */
-function readBytes(req: IncomingMessage): Promise<Uint8Array | null> {
+function readBytes(req: IncomingMessage, max = Infinity): Promise<Uint8Array | null> {
   return new Promise((done) => {
     const chunks: Buffer[] = [];
-    req.on('data', (c: Buffer) => chunks.push(c));
-    req.on('end', () => done(Buffer.concat(chunks)));
+    let size = 0;
+    // read to the end all the same: a page still sending would not see the answer
+    req.on('data', (c: Buffer) => { size += c.length; if (size <= max) chunks.push(c); });
+    req.on('end', () => done(size > max ? null : Buffer.concat(chunks)));
     req.on('error', () => done(null));
   });
 }

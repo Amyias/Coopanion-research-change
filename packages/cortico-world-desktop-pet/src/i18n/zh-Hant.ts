@@ -174,6 +174,12 @@ const zhHant: Translation<PetText> = {
     failed: (why: string) => `無法刪除：${why}`,
   },
 
+  documents: {
+    tooLarge: (mb: number) => `檔案超過上限：PDF、Word、PPT 最大 ${mb}MB，文字檔最大 4MB`,
+    unsupported: "只能讀 PDF、Word（doc、docx）、PPT（ppt、pptx）和純文字檔",
+    empty: "這是空檔案",
+    noKey: "讀 PDF、Word、PPT 要用聊天服務裡的 DeepSeek Key。沒有找到這個 Key，或「共用 DeepSeek Key」已關掉。",
+  },
   naturalVoice: {
     sample: (name: string) => `你好，我是${name}，以後我就用這個聲音說話。`,
     notShown: "Coo 不在桌面上，先讓它出來再試聽。",

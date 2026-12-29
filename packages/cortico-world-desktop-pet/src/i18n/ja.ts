@@ -174,6 +174,12 @@ const ja: Translation<PetText> = {
     failed: (why: string) => `削除できませんでした：${why}`,
   },
 
+  documents: {
+    tooLarge: (mb: number) => `ファイルが大きすぎます。PDF、Word、PowerPoint は ${mb}MB、テキストは 4MB までです`,
+    unsupported: "読めるのは PDF、Word（doc、docx）、PowerPoint（ppt、pptx）、テキストファイルだけです",
+    empty: "空のファイルです",
+    noKey: "PDF、Word、PowerPoint を読むにはチャット用サービスの DeepSeek キーが必要です。キーが見つからないか、「DeepSeek キーの共用」がオフです。",
+  },
   naturalVoice: {
     sample: (name: string) => `こんにちは、${name}です。これからはこの声で話します。`,
     notShown: "Coo がデスクトップにいません。呼び出してからもう一度お試しください。",

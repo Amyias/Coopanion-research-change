@@ -238,6 +238,47 @@ describe('a natural voice reading a bubble', () => {
   });
 });
 
+describe('files in the typing box', () => {
+  const drop = (p, files) => {
+    const e = new p.win.Event('drop', { bubbles: true, cancelable: true });
+    Object.defineProperty(e, 'dataTransfer', { value: { types: ['Files'], files } });
+    p.doc.dispatchEvent(e);
+    return e;
+  };
+  const file = (name) => ({ name, type: '' });
+
+  it('opens the box for a file dropped on the pet, says it is charged, and sends its id with the message', async () => {
+    const p = page();
+    await expect.poll(() => p.sockets.length).toBe(1);
+    const asked = [];
+    p.win.fetch = async (url, init) => { asked.push([url, init.method]); return { json: async () => ({ id: 'doc_1', name: '合同.pdf', paid: true }) }; };
+    expect(drop(p, [file('合同.pdf')]).defaultPrevented).toBe(true);
+    await expect.poll(() => p.bubble.querySelectorAll('.b-file').length).toBe(1);
+    expect(asked).toEqual([[`/api/document?name=${encodeURIComponent('合同.pdf')}`, 'POST']]);
+    expect(p.bubble.querySelector('.b-note').textContent).toBe(t('bubble.filePaid', { bot: 'Coo' }));
+    await Promise.resolve();
+    p.bubble.querySelector('form').dispatchEvent(new p.win.Event('submit', { cancelable: true }));
+    expect(p.sockets[0].sent.at(-1)).toEqual({ t: 'text', text: '', documents: ['doc_1'] });
+  });
+
+  it('shows why a file was not taken, takes one off again, and holds no more than fit a message', async () => {
+    const p = page();
+    p.win.fetch = async () => ({ json: async () => ({ error: '不行' }) });
+    p.openInput();
+    drop(p, [file('a.xlsx')]);
+    const note = p.bubble.querySelector('.b-note');
+    await expect.poll(() => note.textContent).toBe('a.xlsx: 不行');
+    p.win.fetch = async () => ({ json: async () => ({ id: 'doc_2', name: 'b.txt', paid: false }) });
+    drop(p, [file('b.txt')]);
+    await expect.poll(() => p.bubble.querySelectorAll('.b-file').length).toBe(1);
+    expect(note.hidden).toBe(true);
+    p.bubble.querySelector('.b-file button').click();
+    expect(p.bubble.querySelectorAll('.b-file').length).toBe(0);
+    drop(p, ['1', '2', '3', '4'].map(file));
+    expect(note.textContent).toBe(t('bubble.tooManyFiles', { max: 3 }));
+  });
+});
+
 describe('a fixed speech hold', () => {
   it('holds each typed-out part of a line for its seconds, and only for the automatic hold with a question waiting behind', () => {
     const p = page();

@@ -9,6 +9,7 @@
  * changes, written by `show` in `self.ts`.
  */
 import type { SelfKey } from './config.ts';
+import type { DocumentText } from './documents.ts';
 
 export type ModelLanguage = 'zh' | 'en';
 
@@ -49,6 +50,20 @@ const zh = {
   /** Locale of the weekday in an event's time stamp. */
   dateLocale: 'zh-CN',
   typed: (user: string, text: string) => `[typed] ${user}:${text}`,
+  /** Under a typed message: the files it carries. */
+  attached: (user: string, files: ReadonlyArray<{ id: string; name: string }>) => `[${user}附上的文件,用 read_document 读] ${files.map((f) => `${f.id}《${f.name}》`).join('、')}`,
+  documents: {
+    unknown: (id) => `[read_document 没执行] 没有 ${id} 这个文件,或它太旧已经清掉了;要读的话,请对方再附一次。`,
+    noKey: '[read_document 没执行] 没有可用的 DeepSeek Key。读 PDF、Word、PPT 要用聊天服务里的 DeepSeek Key,并开着「习惯 → 通用 → 共用 DeepSeek Key」。',
+    failed: (name, why) => `[read_document 失败] 《${name}》没能识别:${why}`,
+    noPage: (name, page, pages) => `[read_document 没执行] 《${name}》没有第 ${page} 页,共 ${pages} 页。`,
+    noText: (name) => `[read_document] 《${name}》里没有识别出文字。`,
+    head: (name, pages) => `[read_document] 《${name}》${pages > 1 ? `,共 ${pages} 页` : ''}。以下是文件内容:`,
+    page: (n) => `--- 第 ${n} 页 ---`,
+    cut: '(这一页没有识别完整)',
+    more: (page, offset) => `[还没读完;接着读用 page=${page}${offset ? ` offset=${offset}` : ''}]`,
+    end: '[文件读完了]',
+  } satisfies DocumentText,
   heard: (user: string, text: string) => `[voice] ${user}:${text}`,
   talkKeyUnreadable: (user: string, problem: string) => `[talk-key] 说话键读不到,${user}按说话键说的话收不到:${problem}`,
   image: (user: string, i: number, total: number) => `[${user}发来的图片 ${i}/${total}]`,
@@ -205,6 +220,19 @@ const zh = {
 const en: typeof zh = {
   dateLocale: 'en-US',
   typed: (user, text) => `[typed] ${user}: ${text}`,
+  attached: (user, files) => `[files ${user} attached; read them with read_document] ${files.map((f) => `${f.id} "${f.name}"`).join(', ')}`,
+  documents: {
+    unknown: (id) => `[read_document not run] There is no file ${id}, or it is old and was cleared; ask for it to be attached again if it is needed.`,
+    noKey: '[read_document not run] No DeepSeek key is available. Reading PDF, Word and PowerPoint files uses the DeepSeek key of the chat service, with Habits → General → Shared DeepSeek key on.',
+    failed: (name, why) => `[read_document failed] "${name}" could not be recognized: ${why}`,
+    noPage: (name, page, pages) => `[read_document not run] "${name}" has no page ${page}; it has ${pages}.`,
+    noText: (name) => `[read_document] No text was recognized in "${name}".`,
+    head: (name, pages) => `[read_document] "${name}"${pages > 1 ? `, ${pages} pages` : ''}. The file's content follows:`,
+    page: (n) => `--- page ${n} ---`,
+    cut: '(this page was not recognized to its end)',
+    more: (page, offset) => `[not finished; go on with page=${page}${offset ? ` offset=${offset}` : ''}]`,
+    end: '[end of the file]',
+  },
   heard: (user, text) => `[voice] ${user}: ${text}`,
   talkKeyUnreadable: (user, problem) => `[talk-key] The talk key cannot be read, so what ${user} says with it is not heard: ${problem}`,
   image: (user, i, total) => `[image ${i}/${total} from ${user}]`,

@@ -1349,6 +1349,8 @@ function stepTalkMotion() {
  */
 const IMAGE_MIMES = ['image/jpeg', 'image/png', 'image/webp', 'image/gif'];
 const IMAGE_EDGE = 2048, IMAGE_BYTES = 6 * 1024 * 1024, BOX_IMAGES = 4;
+/** Files one message may carry (DOCUMENTS_A_MESSAGE in src/world.ts), and what the file picker offers; the World looks at each file's content. */
+const BOX_FILES = 3, FILE_TYPES = `.pdf,.doc,.docx,.ppt,.pptx,.txt,.md,.csv,.json,.log,text/*,${IMAGE_MIMES.join(',')}`;
 
 /** One pasted picture as `{ name, mime, base64, bytes, width, height }`; a picture that cannot be used rejects with the note to show. */
 async function fitImage(file) {
@@ -1387,13 +1389,13 @@ function openInput() {
   closeMenu();
   if (item && item.kind === 'ask' && !item.answered) return;
   if (item) closeBubble();
-  const it = item = { kind: 'input', images: [], pending: 0, pasted: 0 };
+  const it = item = { kind: 'input', images: [], files: [], pending: 0, pasted: 0 };
   const expand = prefs.bot?.buttons?.chat
     ? `<button class="b-expand" type="button" aria-label="${esc(t('bubble.expand'))}" title="${esc(t('bubble.expand'))}">${ICONS.expand}</button>`
     : '';
-  openBubble('ask', `${sideColumn(t('bubble.close'), false, true)}<div class="b-imgs" hidden></div><form class="b-own b-type"><textarea rows="1" autocomplete="off" placeholder="${esc(t('bubble.typePlaceholder'))}" aria-label="${esc(t('bubble.typeLabel'))}"></textarea><span class="b-acts"><span class="b-count" hidden></span>${expand}<button type="submit" aria-label="${esc(t('bubble.send'))}" title="${esc(t('bubble.send'))}">${ICONS.send}</button></span></form><span class="b-hint b-limit" role="status" hidden></span><span class="b-hint b-note" hidden></span>`);
+  openBubble('ask', `${sideColumn(t('bubble.close'), false, true)}<div class="b-imgs" hidden></div><div class="b-files" hidden></div><form class="b-own b-type"><textarea rows="1" autocomplete="off" placeholder="${esc(t('bubble.typePlaceholder'))}" aria-label="${esc(t('bubble.typeLabel'))}"></textarea><span class="b-acts"><span class="b-count" hidden></span><button class="b-attach" type="button" aria-label="${esc(t('bubble.attach'))}" title="${esc(t('bubble.attach'))}">${ICONS.attach}</button>${expand}<button type="submit" aria-label="${esc(t('bubble.send'))}" title="${esc(t('bubble.send'))}">${ICONS.send}</button></span></form><span class="b-hint b-limit" role="status" hidden></span><span class="b-hint b-note" hidden></span>`);
   const form = bubble.querySelector('form'), input = form.querySelector('textarea');
-  const tray = bubble.querySelector('.b-imgs'), note = bubble.querySelector('.b-note');
+  const tray = bubble.querySelector('.b-imgs'), note = bubble.querySelector('.b-note'), fileRows = bubble.querySelector('.b-files');
   let shown = null, moving = [], wideAnim = null, heightAnim = null;
   // the scrollbar outside the box (pet.css .b-track): its track runs from under the close button to the text's bottom,
   // hidden while the field's height is animating so it never reaches past the bubble's moving edge
@@ -1473,7 +1475,8 @@ function openInput() {
     limit.hidden = !over;
     limit.textContent = !over ? '' : t(movable ? 'bubble.tooLongForBox' : 'bubble.tooLong', { over });
     expandButton?.classList.toggle('nudge', over > 0 && movable);
-    if (expandButton) expandButton.disabled = n > chatMax;
+    // the chat page's box holds no files
+    if (expandButton) expandButton.disabled = n > chatMax || it.files.length > 0;
   });
   const say = (text) => { note.textContent = text || ''; note.hidden = !text; };
   const draw = () => {
@@ -1485,7 +1488,21 @@ function openInput() {
       cell.querySelector('button').addEventListener('click', () => { it.images.splice(it.images.indexOf(img), 1); say(''); draw(); input.focus(); });
       return cell;
     }));
+    fileRows.hidden = !it.files.length;
+    fileRows.replaceChildren(...it.files.map((file) => {
+      const row = document.createElement('div');
+      row.className = 'b-file';
+      row.innerHTML = `<span title="${esc(file.name)}">${esc(file.name)}</span><button type="button" aria-label="${esc(t('bubble.removeFile'))}" title="${esc(t('bubble.removeFile'))}">×</button>`;
+      row.querySelector('button').addEventListener('click', () => { it.files.splice(it.files.indexOf(file), 1); drawFiles(); input.focus(); });
+      return row;
+    }));
     drawBar();
+  };
+  /** After the files changed: the rows, what reading them costs, and whether the draft can move to the chat page. */
+  const drawFiles = () => {
+    say(it.files.some((f) => f.paid) ? t('bubble.filePaid', { bot: prefs.bot?.name || 'Coo' }) : '');
+    draw();
+    capped();
   };
   // An edit that changes the rows grows or shrinks the field to its new height, and one that starts or leaves a
   // second row (`tall`) the bubble to its new width as well (pet.css .b-type), over --motion-slow without overshoot;
@@ -1546,11 +1563,37 @@ function openInput() {
   input.addEventListener('keydown', (e) => {
     if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); form.requestSubmit(); }
   });
-  // a paste that carries pictures adds them and leaves the text as it was, as the chat page does
+  /** Files given to the box: pictures are fitted here, the World keeps the others for the bot to read. */
+  const addFiles = (files) => {
+    if (it.files.length + files.length > BOX_FILES) { say(t('bubble.tooManyFiles', { max: BOX_FILES })); return; }
+    for (const file of files) {
+      it.pending++;
+      fetch(`/api/document?name=${encodeURIComponent(file.name)}`, { method: 'POST', body: file }).then((r) => r.json()).then((kept) => {
+        if (item !== it) return;
+        if (kept.error) { say(`${file.name}: ${kept.error}`); return; }
+        it.files.push(kept);
+        drawFiles();
+      }, (err) => { if (item === it) say(`${file.name}: ${err.message}`); }).finally(() => { it.pending--; });
+    }
+  };
+  it.take = (given) => {
+    const files = given.filter((f) => !IMAGE_MIMES.includes(f.type)), images = given.filter((f) => IMAGE_MIMES.includes(f.type));
+    if (files.length) addFiles(files);
+    if (images.length) addImages(images);
+  };
+  // a paste that carries files or pictures adds them and leaves the text as it was, as the chat page does
   input.addEventListener('paste', (e) => {
-    const files = [...(e.clipboardData?.files ?? [])].filter((f) => IMAGE_MIMES.includes(f.type));
+    const files = [...(e.clipboardData?.files ?? [])];
     if (!files.length) return;
     e.preventDefault();
+    it.take(files);
+  });
+  bubble.querySelector('.b-attach').addEventListener('click', () => {
+    const pick = Object.assign(document.createElement('input'), { type: 'file', multiple: true, accept: FILE_TYPES });
+    pick.addEventListener('change', () => { if (item === it) it.take([...pick.files]); });
+    pick.click();
+  });
+  function addImages(files) {
     if (it.images.length + it.pending + files.length > BOX_IMAGES) { say(t('bubble.tooManyImages', { max: BOX_IMAGES })); return; }
     say(prefs.bot?.imagesSeen === false ? t('bubble.imagesUnseen', { bot: prefs.bot.name || 'Coo' }) : '');
     for (const file of files) {
@@ -1566,7 +1609,7 @@ function openInput() {
         if (item === it) say(err.message);
       }).finally(() => { it.pending--; });
     }
-  });
+  }
   bubble.querySelector('.b-close').addEventListener('click', () => closeBubble());
   // the chat page takes longer text and more images; the draft goes with it
   bubble.querySelector('.b-expand')?.addEventListener('click', () => {
@@ -1576,16 +1619,30 @@ function openInput() {
   form.addEventListener('submit', (e) => {
     e.preventDefault();
     const v = input.value.trim();
-    if (it.pending || (!v && !it.images.length)) return;
+    if (it.pending || (!v && !it.images.length && !it.files.length)) return;
     if (capped()) { shake(form); return; }
-    send({ t: 'text', text: v, ...(it.images.length ? { images: it.images.map(({ mime, base64, name }) => ({ mime, base64, name })) } : {}) });
+    send({ t: 'text', text: v, ...(it.images.length ? { images: it.images.map(({ mime, base64, name }) => ({ mime, base64, name })) } : {}), ...(it.files.length ? { documents: it.files.map((f) => f.id) } : {}) });
     sfx.select(); body?.cue('cheer');
     closeBubble();
-    if (prefs.saidBubbles) addLine('type', v, false, { images: it.images.length });
+    if (prefs.saidBubbles) addLine('type', [v, ...it.files.map((f) => `📄 ${f.name}`)].filter(Boolean).join('\n'), false, { images: it.images.length });
   });
   host?.focus?.();
   setTimeout(() => input.focus(), 30);
 }
+
+/* ---------- files dropped on the pet or its bubble ---------- */
+const carriesFiles = (e) => [...(e.dataTransfer?.types ?? [])].includes('Files');
+// refused or not, a dropped file must not replace the page
+document.addEventListener('dragover', (e) => { if (carriesFiles(e)) e.preventDefault(); });
+document.addEventListener('drop', (e) => {
+  if (!carriesFiles(e)) return;
+  e.preventDefault();
+  const files = [...e.dataTransfer.files];
+  // the guide and an open question keep the bubble
+  if (!files.length || item?.kind === 'dialog') return;
+  if (item?.kind !== 'input') openInput();
+  if (item?.kind === 'input') item.take(files);
+});
 
 /* ---------- listening ---------- */
 /** `line` is the episode's bubble in the stack (see below) while it is heard; `text` is settled, `interim` still being heard. */

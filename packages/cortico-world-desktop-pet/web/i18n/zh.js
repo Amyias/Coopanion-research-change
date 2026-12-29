@@ -14,6 +14,10 @@ export default {
   'bubble.typeLabel': '打字说话',
   /** 打字气泡里把草稿带到设置窗口「对话」页的按钮 */
   'bubble.expand': '在对话页继续编辑',
+  'bubble.attach': "附上文件（PDF、Word、PPT、文本）",
+  'bubble.removeFile': "移除文件",
+  'bubble.tooManyFiles': "一次最多附 {max} 个文件",
+  'bubble.filePaid': "{bot} 读 PDF、Word、PPT 时，文件会发给 DeepSeek 识别，按页从你的余额里扣费。",
   'bubble.removeImage': '移除图片',
   'bubble.tooManyImages': '打字框最多放 {max} 张图',
   'bubble.imageUnreadable': '无法读取这张图片',

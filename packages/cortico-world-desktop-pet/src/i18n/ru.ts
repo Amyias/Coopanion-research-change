@@ -180,6 +180,12 @@ const ru: Translation<PetText> = {
     failed: (why: string) => `Не удалось удалить: ${why}`,
   },
 
+  documents: {
+    tooLarge: (mb: number) => `Файл слишком большой: PDF, Word и PowerPoint — до ${mb} МБ, текст — до 4 МБ`,
+    unsupported: "Можно читать только файлы PDF, Word (doc, docx), PowerPoint (ppt, pptx) и текстовые",
+    empty: "Этот файл пуст",
+    noKey: "Для чтения PDF, Word и PowerPoint нужен ключ DeepSeek вашего сервиса чата. Он не найден, или «Общий ключ DeepSeek» выключен.",
+  },
   naturalVoice: {
     sample: (name: string) => `Привет, я ${name}. Теперь я буду говорить этим голосом.`,
     notShown: "Coo нет на рабочем столе. Сначала вызовите его, затем попробуйте снова.",

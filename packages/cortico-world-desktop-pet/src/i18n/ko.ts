@@ -174,6 +174,12 @@ const ko: Translation<PetText> = {
     failed: (why: string) => `삭제하지 못했습니다: ${why}`,
   },
 
+  documents: {
+    tooLarge: (mb: number) => `파일이 너무 큽니다. PDF, Word, PowerPoint는 ${mb}MB, 텍스트는 4MB까지입니다`,
+    unsupported: "PDF, Word(doc, docx), PowerPoint(ppt, pptx), 텍스트 파일만 읽을 수 있습니다",
+    empty: "빈 파일입니다",
+    noKey: "PDF, Word, PowerPoint 파일을 읽으려면 채팅 서비스의 DeepSeek 키가 필요합니다. 키가 없거나 「DeepSeek 키 공유」가 꺼져 있습니다.",
+  },
   naturalVoice: {
     sample: (name: string) => `안녕하세요, ${name}입니다. 앞으로 이 목소리로 말할게요.`,
     notShown: "Coo가 바탕 화면에 없습니다. 먼저 불러낸 뒤 다시 시도하세요.",

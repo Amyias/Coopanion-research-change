@@ -195,6 +195,13 @@ export default {
     failed: (why: string) => `没能删除：${why}`,
   },
 
+  /** 打字框里附上的文件为什么读不了 */
+  documents: {
+    tooLarge: (mb: number) => `文件超过上限：PDF、Word、PPT 最大 ${mb}MB，文本最大 4MB`,
+    unsupported: "只能读 PDF、Word（doc、docx）、PPT（ppt、pptx）和纯文本文件",
+    empty: "这是空文件",
+    noKey: "读 PDF、Word、PPT 要用聊天服务里的 DeepSeek Key。没有找到这个 Key，或「共用 DeepSeek Key」已关掉。",
+  },
   /** 自然语音:试听的话,以及没法读出时的说明 */
   naturalVoice: {
     sample: (name: string) => `你好，我是${name}，以后我就用这个声音说话。`,

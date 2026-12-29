@@ -174,6 +174,12 @@ const fr: Translation<PetText> = {
     failed: (why: string) => `Suppression impossible : ${why}`,
   },
 
+  documents: {
+    tooLarge: (mb: number) => `Fichier trop volumineux : ${mb} Mo au plus pour PDF, Word et PowerPoint, 4 Mo pour le texte`,
+    unsupported: "Seuls les fichiers PDF, Word (doc, docx), PowerPoint (ppt, pptx) et texte peuvent être lus",
+    empty: "Ce fichier est vide",
+    noKey: "La lecture des fichiers PDF, Word et PowerPoint utilise la clé DeepSeek de votre service de chat. Elle est introuvable, ou Clé DeepSeek partagée est désactivée.",
+  },
   naturalVoice: {
     sample: (name: string) => `Bonjour, je m'appelle ${name}. Voici ma nouvelle voix.`,
     notShown: "Coo n'est pas sur le bureau. Faites-le apparaître, puis réessayez.",
