@@ -6,8 +6,6 @@ import { webFetchText } from './strings.ts';
 
 /** The secret the websearch World's DeepSeek provider stores; the Fetch API takes the same key. */
 export const WEB_FETCH_SECRET = 'DEEPSEEK_SEARCH_API_KEY';
-/** The picture search key, from pixabay.com/api/docs. */
-export const WEB_FETCH_PIXABAY_SECRET = 'PIXABAY_API_KEY';
 
 export interface WebFetchConfigSection extends WorldSection {
   /** `<baseUrl>/v1/tools/fetch`; empty means the public API. */
@@ -25,14 +23,13 @@ export interface WebFetchConfigSection extends WorldSection {
   pageMaxBytes: number;
   /** Read directly on this machine when there is no Fetch API key or that request fails. */
   localFallback: boolean;
-  /** Ask Bing's image search when Pixabay has no key or finds nothing. */
+  /** Ask Bing's image search when DeepSeek has no key, refuses or finds nothing. Not on the settings page; config.json can turn it off. */
   bingFallback: boolean;
 }
 
 /** 「快速配置」页签 `state` 的形状:密钥只给打码后的样子。 */
 export interface WebFetchPanelState {
-  fetch: string | null;
-  pixabay: string | null;
+  key: string | null;
 }
 
 /** The settings group the advanced mode renders for this World; every key applies at once. */
@@ -97,12 +94,6 @@ export function webFetchConfigGroup(language: Language = 'zh'): ConfigGroup {
           title: t.localFallbackTitle,
           'x-hot': true,
           description: t.localFallbackDescription,
-        },
-        'worlds.web-fetch.bingFallback': {
-          type: 'boolean',
-          title: t.bingFallbackTitle,
-          'x-hot': true,
-          description: t.bingFallbackDescription,
         },
         'worlds.web-fetch.timeoutMs': {
           type: 'integer',

@@ -1,6 +1,6 @@
 /**
  * The keyless fallback: the media addresses in one Bing image-search answer, how the picture search
- * hands over to it when Pixabay has no key or finds nothing, and the tool's receipt for a Bing hit.
+ * hands over to it when DeepSeek has no key, refuses or finds nothing, and the tool's receipt for a Bing hit.
  * Bing's page is served by a real local server.
  */
 import { afterEach, describe, expect, it } from 'vitest';
@@ -37,16 +37,18 @@ const bingPage = (urls: string[]): string => urls
 const options = (overrides: Partial<ImageSearchOptions> = {}): ImageSearchOptions => ({
   maxResults: 8,
   timeoutMs: 5000,
-  pixabayKey: '',
   bingFallback: true,
   allowLocal: true,
   ...overrides,
 });
 
-const pixabay = (body: unknown, status = 200) => (_path: string, res: ServerResponse): void => {
+const deepseek = (body: unknown, status = 200) => (_path: string, res: ServerResponse): void => {
   res.writeHead(status, { 'Content-Type': 'application/json' });
   res.end(JSON.stringify(body));
 };
+
+/** The option that sends the search to a local DeepSeek. */
+const through = (baseUrl: string): Partial<ImageSearchOptions> => ({ deepseek: { baseUrl, key: 'k', timeoutMs: 5000 } });
 
 const html = (body: string) => (_path: string, res: ServerResponse): void => {
   res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' });
@@ -85,25 +87,25 @@ describe('extractBingImages', () => {
 });
 
 describe('the picture search falls back to Bing', () => {
-  it('asks Bing when Pixabay has no key', async () => {
+  it('asks Bing when DeepSeek has no key', async () => {
     const bing = await serve(html(bingPage(['https://cdn.example.com/a.jpg'])));
     const hits = await searchImages('corgi', options({ bingBase: bing.origin }));
     expect(hits).toEqual([{ title: 'a picture', url: 'https://cdn.example.com/a.jpg', credit: '', provider: 'Bing' }]);
     expect(bing.hits[0]).toContain('images/search?q=corgi');
   });
 
-  it('asks Bing when Pixabay finds nothing, and keeps the cap', async () => {
-    const pixabayServer = await serve(pixabay({ hits: [] }));
+  it('asks Bing when DeepSeek finds nothing, and keeps the cap', async () => {
+    const api = await serve(deepseek({ results: [] }));
     const bing = await serve(html(bingPage(['https://cdn.example.com/a.jpg', 'https://cdn.example.com/b.jpg'])));
-    const hits = await searchImages('corgi', options({ pixabayKey: 'k', pixabayBase: pixabayServer.origin, bingBase: bing.origin, maxResults: 1 }));
+    const hits = await searchImages('corgi', options({ ...through(api.origin), bingBase: bing.origin, maxResults: 1 }));
     expect(hits).toHaveLength(1);
     expect(hits[0].provider).toBe('Bing');
   });
 
-  it('asks Bing when Pixabay refuses the key', async () => {
-    const pixabayServer = await serve(pixabay({ status: 401 }, 401));
+  it('asks Bing when DeepSeek refuses the key', async () => {
+    const api = await serve(deepseek({}, 401));
     const bing = await serve(html(bingPage(['https://cdn.example.com/a.jpg'])));
-    const hits = await searchImages('corgi', options({ pixabayKey: 'bad', pixabayBase: pixabayServer.origin, bingBase: bing.origin }));
+    const hits = await searchImages('corgi', options({ ...through(api.origin), bingBase: bing.origin }));
     expect(hits[0].provider).toBe('Bing');
   });
 

@@ -1,6 +1,6 @@
 /**
- * Picture addresses from Bing's image search HTML, used when the picture search API has no key or
- * finds nothing: the page script carries each result's media address as `murl`. Nothing is
+ * Picture addresses from Bing's image search HTML, used when DeepSeek's picture search has no key,
+ * refuses or finds nothing: the page script carries each result's media address as `murl`. Nothing is
  * downloaded here; web_fetch_image reads the one the bot picks.
  */
 import type { ImageHit } from './image-search.ts';

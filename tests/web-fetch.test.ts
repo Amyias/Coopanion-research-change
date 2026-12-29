@@ -6,7 +6,7 @@
 import { afterEach, describe, expect, it } from 'vitest';
 import { createServer, type Server, type ServerResponse } from 'node:http';
 import type { AddressInfo } from 'node:net';
-import { WEB_FETCH_DEFAULTS, WEB_FETCH_PIXABAY_SECRET, WEB_FETCH_SECRET } from '../core/web-fetch/config.ts';
+import { WEB_FETCH_DEFAULTS, WEB_FETCH_SECRET } from '../core/web-fetch/config.ts';
 import { LANGUAGES } from 'cortico/core/language.ts';
 import { WEB_FETCH } from '../core/web-fetch/definition.ts';
 import { webFetchText } from '../core/web-fetch/strings.ts';
@@ -55,8 +55,6 @@ const options = (overrides: {
   maxImageResults?: number;
   secret?: string;
   allowLocal?: boolean;
-  pixabayKey?: string;
-  pixabayBase?: string;
   bingFallback?: boolean;
   bingBase?: string;
   localFallback?: boolean;
@@ -74,14 +72,9 @@ const options = (overrides: {
     localFallback: overrides.localFallback ?? false,
     bingFallback: overrides.bingFallback ?? false,
   },
-  secret: (name: string) => {
-    if (name === WEB_FETCH_SECRET) return overrides.secret ?? 'test-key';
-    if (name === WEB_FETCH_PIXABAY_SECRET) return overrides.pixabayKey ?? '';
-    return '';
-  },
+  secret: (name: string) => (name === WEB_FETCH_SECRET ? overrides.secret ?? 'test-key' : ''),
   storeSecret: () => {},
   allowLocal: overrides.allowLocal !== false,
-  ...(overrides.pixabayBase ? { pixabayBase: overrides.pixabayBase } : {}),
   ...(overrides.bingBase ? { bingBase: overrides.bingBase } : {}),
 });
 
@@ -96,8 +89,6 @@ function imageTool(overrides: { imageMaxBytes?: number; allowLocal?: boolean } =
 
 /** The search tool's options: a provider base points at a local server, the keys are scripted. */
 function searchTool(overrides: {
-  pixabayKey?: string;
-  pixabayBase?: string;
   maxImageResults?: number;
   bingFallback?: boolean;
   bingBase?: string;
@@ -300,46 +291,15 @@ describe('web_fetch_image', () => {
 });
 
 describe('web_search_images', () => {
-  it('returns picture addresses and their credits from Pixabay', async () => {
-    const { origin, hits } = await serveGet((_path, res) => {
-      res.writeHead(200, { 'Content-Type': 'application/json' });
-      res.end(JSON.stringify({
-        hits: [
-          { tags: 'a corgi on grass', user: 'Ann', largeImageURL: 'https://images.example.com/corgi.jpg' },
-          { tags: '', user: '', largeImageURL: 'https://images.example.com/two.jpg' },
-        ],
-      }));
-    });
-    const out = await searchTool({ pixabayKey: 'k', pixabayBase: origin }).handler({ query: 'corgi' }, {} as never);
-    expect(out).toBe([
-      'web images: corgi',
-      '1. a corgi on grass — https://images.example.com/corgi.jpg (by Ann · Pixabay)',
-      '2. a picture — https://images.example.com/two.jpg (Pixabay)',
-    ].join('\n'));
-    expect(hits[0]).toContain('key=k');
-  });
-
   it('says which key it needs when none is set', async () => {
     expect(await searchTool().handler({ query: 'corgi' }, {} as never))
-      .toBe('[tool failed] image search needs a DeepSeek key or PIXABAY_API_KEY');
+      .toBe('[tool failed] image search needs a DeepSeek key');
   });
 
   it('reports an empty answer as nothing found', async () => {
-    const { origin } = await serveGet((_path, res) => {
-      res.writeHead(200, { 'Content-Type': 'application/json' });
-      res.end(JSON.stringify({ hits: [] }));
-    });
-    expect(await searchTool({ pixabayKey: 'k', pixabayBase: origin }).handler({ query: 'nonexistent' }, {} as never))
+    const { baseUrl } = await deepseek(() => ({ body: { results: [] } }));
+    expect(await searchTool({ baseUrl, secret: 'k' }).handler({ query: 'nonexistent' }, {} as never))
       .toBe('[no results] nothing found for "nonexistent"');
-  });
-
-  it('names the provider status when it refuses the key', async () => {
-    const { origin } = await serveGet((_path, res) => {
-      res.writeHead(401, { 'Content-Type': 'application/json' });
-      res.end(JSON.stringify({ status: 401 }));
-    });
-    expect(await searchTool({ pixabayKey: 'bad', pixabayBase: origin }).handler({ query: 'corgi' }, {} as never))
-      .toBe('[fetch failed] HTTP 401');
   });
 
   it('refuses an empty query', async () => {
@@ -352,20 +312,20 @@ describe('web_search_images', () => {
 describe('web_search_images through DeepSeek', () => {
   const found = { results: [{ title: 'A poster', url: 'https://example.com/page', image: { url: 'https://img.example.com/copy', originurl: 'https://example.com/original.png' } }] };
 
-  it('asks DeepSeek before Pixabay and names the page each picture is on', async () => {
+  it('asks DeepSeek before Bing and names the page each picture is on', async () => {
     const { baseUrl, calls } = await deepseek(() => ({ body: found }));
-    const pixabay = await serveGet((_path, res) => res.end('{}'));
-    const out = await searchTool({ baseUrl, secret: 'k', pixabayKey: 'p', pixabayBase: pixabay.origin }).handler({ query: 'poster' }, {} as never);
+    const bing = await serveGet((_path, res) => res.end(''));
+    const out = await searchTool({ baseUrl, secret: 'k', bingFallback: true, bingBase: bing.origin }).handler({ query: 'poster' }, {} as never);
     expect(out).toBe('web images: poster\n1. A poster — https://img.example.com/copy (on https://example.com/page · DeepSeek)');
     expect(calls).toEqual([{ api: 'search', key: 'Bearer k', body: { type: 'text_to_image', query: 'poster', count: WEB_FETCH_DEFAULTS.maxImageResults } }]);
-    expect(pixabay.hits).toEqual([]);
+    expect(bing.hits).toEqual([]);
   });
 
-  it('goes on to Pixabay when DeepSeek refuses', async () => {
+  it('goes on to Bing when DeepSeek refuses', async () => {
     const { baseUrl } = await deepseek(() => ({ status: 402, body: { error: { message: 'Insufficient Balance' } } }));
-    const { origin } = await serveGet((_path, res) => res.end(JSON.stringify({ hits: [{ tags: 'a poster', user: '', largeImageURL: 'https://images.example.com/p.jpg' }] })));
-    expect(await searchTool({ baseUrl, secret: 'k', pixabayKey: 'p', pixabayBase: origin }).handler({ query: 'poster' }, {} as never))
-      .toContain('https://images.example.com/p.jpg (Pixabay)');
+    const { origin } = await serveGet((_path, res) => res.end('{"murl":"https://images.example.com/p.jpg"}'));
+    expect(await searchTool({ baseUrl, secret: 'k', bingFallback: true, bingBase: origin }).handler({ query: 'poster' }, {} as never))
+      .toContain('https://images.example.com/p.jpg (Bing)');
   });
 
   it('searches by an attachment or a picture URL, on DeepSeek alone', async () => {
@@ -388,14 +348,14 @@ describe('web_search_images through DeepSeek', () => {
 
   it('does not search the picture\'s words elsewhere when DeepSeek refuses the picture', async () => {
     const { baseUrl } = await deepseek(() => ({ status: 400, body: { error: { message: 'Content Exists Risk' } } }));
-    const pixabay = await serveGet((_path, res) => res.end('{}'));
-    expect(await searchTool({ baseUrl, secret: 'k', pixabayKey: 'p', pixabayBase: pixabay.origin }).handler({ image: 'https://example.com/a.png', query: 'poster' }, {} as never))
+    const bing = await serveGet((_path, res) => res.end(''));
+    expect(await searchTool({ baseUrl, secret: 'k', bingFallback: true, bingBase: bing.origin }).handler({ image: 'https://example.com/a.png', query: 'poster' }, {} as never))
       .toBe('[fetch failed] DeepSeek Search API 400: Content Exists Risk');
-    expect(pixabay.hits).toEqual([]);
+    expect(bing.hits).toEqual([]);
   });
 
   it('says a picture search needs a DeepSeek key', async () => {
-    expect(await searchTool({ pixabayKey: 'p' }).handler({ image: 'https://example.com/a.png' }, {} as never))
+    expect(await searchTool({ bingFallback: true }).handler({ image: 'https://example.com/a.png' }, {} as never))
       .toBe('[tool failed] searching by picture needs a DeepSeek key');
   });
 });
@@ -433,16 +393,14 @@ function settingsWorld(keys: Record<string, string> = {}) {
 }
 
 describe('the settings page', () => {
-  it('shows a lamp per capability and a badge per key', () => {
-    const { world } = settingsWorld({ [WEB_FETCH_PIXABAY_SECRET]: 'abcdefghijklmnop' });
-    const ui = world.webUi!('en');
+  it('shows a lamp per capability and a badge for the DeepSeek key', () => {
+    const ui = settingsWorld().world.webUi!('en');
     expect(ui.label).toBe('WebFetch');
-    expect(ui.lamps?.map((lamp) => [lamp.label, lamp.state])).toEqual([['Pages', 'online'], ['Pictures', 'online']]);
-    expect(ui.lamps?.[0]?.hint).toBe('Local read');
-    expect(ui.badges?.map((badge) => [badge.label, badge.value])).toEqual([
-      ['DeepSeek key', 'none'],
-      ['Pixabay key', 'Set'],
-    ]);
+    expect(ui.lamps?.map((lamp) => [lamp.label, lamp.state, lamp.hint])).toEqual([['Pages', 'online', 'Local read'], ['Pictures', 'online', 'Bing']]);
+    expect(ui.badges?.map((badge) => [badge.label, badge.value])).toEqual([['DeepSeek key', 'none']]);
+    const set = settingsWorld({ [WEB_FETCH_SECRET]: 'abcdefghijklmnop' }).world.webUi!('en');
+    expect(set.lamps?.map((lamp) => lamp.hint)).toEqual(['Set', 'Set']);
+    expect(set.badges?.map((badge) => badge.value)).toEqual(['Set']);
   });
 
   it('shows the page lamp offline only when local reading is off and no key is set', () => {
@@ -455,28 +413,26 @@ describe('the settings page', () => {
   });
 
   it('never returns a whole key, only its masked form', async () => {
-    const { world } = settingsWorld({ [WEB_FETCH_PIXABAY_SECRET]: 'abcdefghijklmnop' });
-    const state = await world.webUi!().invoke!('setup', 'state', []) as Record<string, string | null>;
-    expect(state).toEqual({ fetch: null, pixabay: 'abcdef…mnop' });
+    const { world } = settingsWorld({ [WEB_FETCH_SECRET]: 'abcdefghijklmnop' });
+    expect(await world.webUi!().invoke!('setup', 'state', [])).toEqual({ key: 'abcdef…mnop' });
   });
 
   it('saves and clears a key through the World, so the next search reads it', async () => {
     const { world, secrets, stored } = settingsWorld();
     const ui = world.webUi!('en');
-    await ui.invoke!('setup', 'setKey', ['pixabay', '  fresh-key-123456  ']);
-    expect(stored).toEqual([[WEB_FETCH_PIXABAY_SECRET, 'fresh-key-123456']]);
-    expect(secrets[WEB_FETCH_PIXABAY_SECRET]).toBe('fresh-key-123456');
-    expect(await ui.invoke!('setup', 'state', [])).toMatchObject({ pixabay: 'fresh-…3456' });
-    await ui.invoke!('setup', 'clearKey', ['pixabay']);
-    expect(secrets[WEB_FETCH_PIXABAY_SECRET]).toBe('');
-    expect(await ui.invoke!('setup', 'state', [])).toMatchObject({ pixabay: null });
+    await ui.invoke!('setup', 'setKey', ['  fresh-key-123456  ']);
+    expect(stored).toEqual([[WEB_FETCH_SECRET, 'fresh-key-123456']]);
+    expect(secrets[WEB_FETCH_SECRET]).toBe('fresh-key-123456');
+    expect(await ui.invoke!('setup', 'state', [])).toMatchObject({ key: 'fresh-…3456' });
+    await ui.invoke!('setup', 'clearKey', []);
+    expect(secrets[WEB_FETCH_SECRET]).toBe('');
+    expect(await ui.invoke!('setup', 'state', [])).toMatchObject({ key: null });
   });
 
-  it('refuses an empty key, an unknown key name, panel or method', async () => {
+  it('refuses an empty key, an unknown panel or method', async () => {
     const { world } = settingsWorld();
     const ui = world.webUi!('en');
-    await expect(ui.invoke!('setup', 'setKey', ['pixabay', '   '])).rejects.toThrow('Paste a key first');
-    await expect(ui.invoke!('setup', 'setKey', ['nope', 'abc'])).rejects.toThrow('Unknown key: nope');
+    await expect(ui.invoke!('setup', 'setKey', ['   '])).rejects.toThrow('Paste a key first');
     await expect(ui.invoke!('other', 'state', [])).rejects.toThrow('Unknown panel: other');
     await expect(ui.invoke!('setup', 'delete', [])).rejects.toThrow('Unknown method: delete');
   });
@@ -485,26 +441,21 @@ describe('the settings page', () => {
     const { world } = settingsWorld();
     const ui = world.webUi!('en');
     expect(ui.panels?.[0]).toMatchObject({ id: 'setup', getMethods: ['state'] });
-    await expect(ui.invoke!('setup', 'test', [])).rejects.toThrow('Set a Pixabay key before testing');
+    await expect(ui.invoke!('setup', 'test', [])).rejects.toThrow('Set a DeepSeek key before testing');
   });
 
-  it('reports a refused Pixabay key as a failure even when Bing could answer', async () => {
-    const pixabay = await serveGet((_path, res) => {
-      res.writeHead(401, { 'Content-Type': 'application/json' });
-      res.end('{"status":401}');
-    });
-    const bing = await serveGet((_path, res) => {
-      res.writeHead(200, { 'Content-Type': 'application/json' });
-      res.end('{"data":[{"title":"a corgi","image":"https://cdn.example.com/corgi.jpg","source":"example"}]}');
-    });
+  it('tests with the shared chat key, and fails on a refused key even when Bing could answer', async () => {
+    const { baseUrl, calls } = await deepseek(() => ({ status: 401, body: { error: { message: 'Authentication Fails' } } }));
+    const bing = await serveGet((_path, res) => res.end('{"murl":"https://cdn.example.com/corgi.jpg"}'));
     const world = new WebFetchWorld({
-      cfg: { ...WEB_FETCH_DEFAULTS, bingFallback: true },
-      secret: (name: string) => (name === WEB_FETCH_PIXABAY_SECRET ? 'bad-key' : ''),
+      cfg: { ...WEB_FETCH_DEFAULTS, baseUrl },
+      secret: () => '',
       storeSecret: () => {},
-      pixabayBase: pixabay.origin,
+      chatKey: () => 'chat',
       bingBase: bing.origin,
     });
-    await expect(world.webUi('en').invoke!('setup', 'test', [])).rejects.toThrow('HTTP 401');
+    await expect(world.webUi('en').invoke!('setup', 'test', [])).rejects.toThrow('Authentication Fails');
+    expect(calls).toMatchObject([{ api: 'search', key: 'Bearer chat' }]);
     expect(bing.hits).toEqual([]);
   });
 
@@ -520,7 +471,6 @@ describe('the settings page', () => {
       'worlds.web-fetch.maxImageLinks',
       'worlds.web-fetch.pageMaxBytes',
       'worlds.web-fetch.localFallback',
-      'worlds.web-fetch.bingFallback',
       'worlds.web-fetch.timeoutMs',
     ]);
     expect(group?.schema.properties['worlds.web-fetch.maxChars']).toMatchObject({ type: 'integer', 'x-hot': true });

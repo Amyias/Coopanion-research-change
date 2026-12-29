@@ -1,6 +1,6 @@
 /** The tools of the `web-fetch` World: `web_fetch` reads one page as Markdown through DeepSeek's Fetch API. */
 import type { ToolDef } from 'cortico/core/types.ts';
-import { WEB_FETCH_DEFAULTS, WEB_FETCH_PIXABAY_SECRET, WEB_FETCH_SECRET, type WebFetchConfigSection } from './config.ts';
+import { WEB_FETCH_DEFAULTS, WEB_FETCH_SECRET, type WebFetchConfigSection } from './config.ts';
 import { callDeepSeek } from './deepseek.ts';
 import { ImageError, readImage, type ImageFailure, type ImageResult } from './image.ts';
 import { ImageSearchError, searchImages, type ImageHit, type PictureQuery } from './image-search.ts';
@@ -23,8 +23,7 @@ export interface WebFetchOptions {
   attachment?(handle: string): { bytes: Uint8Array; mime: string } | null;
   /** Tests read from a server on this machine; the definition never sets it. */
   allowLocal?: boolean;
-  /** Tests point the providers at a local server; the definition never sets them. */
-  pixabayBase?: string;
+  /** Tests point Bing at a local server; the definition never sets it. */
   bingBase?: string;
 }
 
@@ -109,7 +108,7 @@ async function fetchPage(opts: WebFetchOptions, key: string, url: string): Promi
 }
 
 /** This World's own DeepSeek key, else the shared chat key while the address is DeepSeek's. */
-function deepseekKey(opts: WebFetchOptions): { key: string; shared: boolean } {
+export function deepseekKey(opts: WebFetchOptions): { key: string; shared: boolean } {
   const own = opts.secret(WEB_FETCH_SECRET).trim();
   return own ? { key: own, shared: false } : { key: opts.chatKey?.() ?? '', shared: true };
 }
@@ -273,17 +272,15 @@ export function searchImagesTool(opts: WebFetchOptions): ToolDef {
         hits = await searchImages(query, {
           maxResults: opts.cfg.maxImageResults,
           timeoutMs: opts.cfg.timeoutMs,
-          pixabayKey: opts.secret(WEB_FETCH_PIXABAY_SECRET).trim(),
           ...(key ? { deepseek: { baseUrl: opts.cfg.baseUrl, key, timeoutMs: opts.cfg.timeoutMs } } : {}),
           ...(image ? { image } : {}),
           bingFallback: opts.cfg.bingFallback,
-          ...(opts.pixabayBase ? { pixabayBase: opts.pixabayBase } : {}),
           ...(opts.bingBase ? { bingBase: opts.bingBase } : {}),
           ...(opts.allowLocal ? { allowLocal: true } : {}),
         });
       } catch (error) {
         if (error instanceof ImageSearchError) {
-          if (error.kind === 'no-provider') return `[tool failed] image search needs a DeepSeek key or ${WEB_FETCH_PIXABAY_SECRET}`;
+          if (error.kind === 'no-provider') return '[tool failed] image search needs a DeepSeek key';
           if (error.kind === 'no-results') return `[no results] ${error.message}`;
         }
         return `[fetch failed] ${error instanceof Error ? error.message : String(error)}`;

@@ -6,7 +6,7 @@
 import { afterEach, describe, expect, it } from 'vitest';
 import { createServer, type Server, type ServerResponse } from 'node:http';
 import type { AddressInfo } from 'node:net';
-import { WEB_FETCH_DEFAULTS, WEB_FETCH_PIXABAY_SECRET, WEB_FETCH_SECRET } from '../core/web-fetch/config.ts';
+import { WEB_FETCH_DEFAULTS, WEB_FETCH_SECRET } from '../core/web-fetch/config.ts';
 import { extractPageImages, readPageImages } from '../core/web-fetch/page-images.ts';
 import { webFetchTool } from '../core/web-fetch/tools.ts';
 
@@ -109,7 +109,7 @@ describe('web_fetch with pictures', () => {
         timeoutMs: 5000,
         ...(overrides.maxImageLinks !== undefined ? { maxImageLinks: overrides.maxImageLinks } : {}),
       },
-      secret: (name: string) => (name === WEB_FETCH_SECRET ? 'k' : name === WEB_FETCH_PIXABAY_SECRET ? '' : ''),
+      secret: (name: string) => (name === WEB_FETCH_SECRET ? 'k' : ''),
       storeSecret: () => {},
       allowLocal: true,
     });

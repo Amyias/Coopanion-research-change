@@ -1,25 +1,28 @@
 /**
- * The hand-run check behind image search: ask Pixabay for one query and report how many picture
- * addresses came back. Run it before a release; zero pictures means the provider changed or the key
- * is refused, and the tool would tell Coo nothing found. The key comes from this shell, not the
- * deployment.
+ * The hand-run check behind image search: ask each provider for one query and report how many picture
+ * addresses came back. Run it before a release; zero pictures means a provider changed or refused the
+ * key. Bing needs no key; DeepSeek is asked, as one paid search, only when DEEPSEEK_SEARCH_API_KEY is in
+ * this shell. The deployment's key is not read.
  */
-import { searchImages } from '../core/web-fetch/image-search.ts';
+import { WEB_FETCH_DEFAULTS, WEB_FETCH_SECRET } from '../core/web-fetch/config.ts';
+import { searchImages, type ImageSearchOptions } from '../core/web-fetch/image-search.ts';
 
 const QUERY = 'corgi puppy';
-const pixabayKey = (process.env.PIXABAY_API_KEY ?? '').trim();
-if (!pixabayKey) {
-  console.log('no PIXABAY_API_KEY in this shell; nothing to check');
-  process.exitCode = 0;
-} else {
-  let hits = 0;
+const { baseUrl } = WEB_FETCH_DEFAULTS;
+const timeoutMs = 20_000;
+const key = (process.env[WEB_FETCH_SECRET] ?? '').trim();
+
+async function check(name: string, provider: Partial<ImageSearchOptions>): Promise<void> {
   try {
-    const found = await searchImages(QUERY, { maxResults: 5, timeoutMs: 20_000, pixabayKey });
-    hits = found.length;
+    const found = await searchImages(QUERY, { maxResults: 5, timeoutMs, ...provider });
     for (const hit of found) console.log('•', `[${hit.provider}]`, hit.title.slice(0, 50), '|', hit.url.slice(0, 90));
+    console.log(`ok: ${name} returned ${found.length} pictures for "${QUERY}"`);
   } catch (error) {
-    console.log('image search failed:', error instanceof Error ? error.message : String(error));
+    console.log(`MISMATCH: ${name}:`, error instanceof Error ? error.message : String(error));
+    process.exitCode = 1;
   }
-  console.log(hits > 0 ? `ok: ${hits} pictures for "${QUERY}"` : 'MISMATCH: no pictures came back');
-  process.exitCode = hits > 0 ? 0 : 1;
 }
+
+await check('Bing', {});
+if (key) await check('DeepSeek', { deepseek: { baseUrl, key, timeoutMs }, bingFallback: false });
+else console.log(`no ${WEB_FETCH_SECRET} in this shell; DeepSeek not checked`);

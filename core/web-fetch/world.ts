@@ -1,18 +1,13 @@
 /** The `web-fetch` World's class: it mounts the tools and has no environment section of its own. */
 import type { Language } from 'cortico/core/language.ts';
 import type { ToolDef, World, WorldHost, WorldWebUiDecl } from 'cortico/core/types.ts';
-import { WEB_FETCH_PIXABAY_SECRET, WEB_FETCH_SECRET, webFetchConfigGroup, type WebFetchPanelState } from './config.ts';
+import { WEB_FETCH_SECRET, webFetchConfigGroup, type WebFetchPanelState } from './config.ts';
 import { searchImages } from './image-search.ts';
 import { webFetchText } from './strings.ts';
-import { imageFetchTool, searchImagesTool, webFetchTool, type WebFetchOptions } from './tools.ts';
+import { deepseekKey, imageFetchTool, searchImagesTool, webFetchTool, type WebFetchOptions } from './tools.ts';
 
 /** The one page the advanced mode shows for this World. */
 const SETUP_PANEL = 'setup';
-/** The keys the page may write, by the name the page passes. */
-const SECRET_NAMES: Readonly<Record<string, string>> = {
-  fetch: WEB_FETCH_SECRET,
-  pixabay: WEB_FETCH_PIXABAY_SECRET,
-};
 
 /** A key as the page shows it: its first six and last four characters. */
 function maskKey(key: string): string {
@@ -39,19 +34,17 @@ export class WebFetchWorld implements World {
 
   webUi(language: Language = 'zh'): WorldWebUiDecl {
     const t = webFetchText(language);
-    const has = (name: string) => !!this.opts.secret(name).trim();
-    const deepseek = has(WEB_FETCH_SECRET) || !!this.opts.chatKey?.();
-    const search = deepseek || has(WEB_FETCH_PIXABAY_SECRET);
+    const deepseek = !!deepseekKey(this.opts).key;
+    const searchReady = deepseek || this.opts.cfg.bingFallback !== false;
     const pageReady = deepseek || this.opts.cfg.localFallback !== false;
     return {
       label: t.moduleLabel,
       lamps: [
         { label: t.fetch, state: pageReady ? 'online' : 'offline', hint: deepseek ? t.keySet : pageReady ? t.localReady : t.keyUnset },
-        { label: t.search, state: search ? 'online' : 'offline', hint: search ? t.keySet : t.keyUnset },
+        { label: t.search, state: searchReady ? 'online' : 'offline', hint: deepseek ? t.keySet : searchReady ? 'Bing' : t.keyUnset },
       ],
       badges: [
-        { label: t.fetchKey, value: has(WEB_FETCH_SECRET) ? t.keySet : t.keyUnsetBadge, tone: has(WEB_FETCH_SECRET) ? 'on' : 'off' },
-        { label: t.pixabayKey, value: has(WEB_FETCH_PIXABAY_SECRET) ? t.keySet : t.keyUnsetBadge, tone: has(WEB_FETCH_PIXABAY_SECRET) ? 'on' : 'off' },
+        { label: t.fetchKey, value: deepseek ? t.keySet : t.keyUnsetBadge, tone: deepseek ? 'on' : 'off' },
       ],
       panels: [{ id: SETUP_PANEL, title: t.panelTitle, description: t.panelDescription, getMethods: ['state'] }],
       invoke: (panel, method, args) => this.invoke(panel, method, args, language),
@@ -59,43 +52,34 @@ export class WebFetchWorld implements World {
     };
   }
 
-  /** The page's keys, masked; nothing else about the deployment is shown. */
+  /** The page's own key, masked; nothing else about the deployment is shown. */
   private panelState(): WebFetchPanelState {
-    const masked = (name: string) => {
-      const key = this.opts.secret(name).trim();
-      return key ? maskKey(key) : null;
-    };
-    return { fetch: masked(WEB_FETCH_SECRET), pixabay: masked(WEB_FETCH_PIXABAY_SECRET) };
+    const key = this.opts.secret(WEB_FETCH_SECRET).trim();
+    return { key: key ? maskKey(key) : null };
   }
 
   private async invoke(panel: string, method: string, args: unknown[], language: Language): Promise<unknown> {
     const t = webFetchText(language);
     if (panel !== SETUP_PANEL) throw new Error(t.unknownPanel(panel));
-    const which = typeof args[0] === 'string' ? args[0] : '';
     switch (method) {
       case 'state':
         return this.panelState();
       case 'setKey': {
-        const name = SECRET_NAMES[which];
-        if (!name) throw new Error(t.unknownKey(which));
-        const key = typeof args[1] === 'string' ? args[1].trim() : '';
+        const key = typeof args[0] === 'string' ? args[0].trim() : '';
         if (!key || /\s/.test(key)) throw new Error(t.keyEmpty);
-        this.opts.storeSecret(name, key);
+        this.opts.storeSecret(WEB_FETCH_SECRET, key);
         return this.panelState();
       }
-      case 'clearKey': {
-        const name = SECRET_NAMES[which];
-        if (!name) throw new Error(t.unknownKey(which));
-        this.opts.storeSecret(name, '');
+      case 'clearKey':
+        this.opts.storeSecret(WEB_FETCH_SECRET, '');
         return this.panelState();
-      }
       case 'test': {
-        const pixabayKey = this.opts.secret(WEB_FETCH_PIXABAY_SECRET).trim();
-        if (!pixabayKey) throw new Error(t.noTestKey);
-        // A wrong Pixabay key must fail the test; Bing answering instead would report success.
+        const { key } = deepseekKey(this.opts);
+        if (!key) throw new Error(t.noTestKey);
+        const { baseUrl, timeoutMs } = this.opts.cfg;
+        // A wrong key must fail the test; Bing answering instead would report success.
         const hits = await searchImages(t.testQuery, {
-          maxResults: 1, timeoutMs: this.opts.cfg.timeoutMs, pixabayKey, bingFallback: false,
-          ...(this.opts.pixabayBase ? { pixabayBase: this.opts.pixabayBase } : {}),
+          deepseek: { baseUrl, key, timeoutMs }, maxResults: 1, timeoutMs, bingFallback: false,
         });
         return { ok: true, provider: hits[0]?.provider ?? '', count: hits.length, text: t.testOk(hits.length, hits[0]?.provider ?? '') };
       }
