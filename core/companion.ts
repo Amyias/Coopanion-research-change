@@ -86,6 +86,7 @@ import COO_BOT, { DISPLAY_NAME, followLanguage as followPersonaLanguage, persona
 import { DEPLOYMENT, MERGED_WORLD, seed } from './seed.ts';
 import { crashFields, describeEndpoint, publicExtensionName, Telemetry, type Counter } from './telemetry.ts';
 import { AUTO_UPDATE_DEFAULT, autoUpdateProperties, watchAutoUpdate, type UpdateConfig } from './update-settings.ts';
+import { withClearableSecrets } from './clear-secret.ts';
 import { WEB_FETCH, webFetchDefinition } from './web-fetch/index.ts';
 import { SHARE_DEFAULT, SHARE_KEY, deepseekChatKey, searchWithChatKey } from './deepseek-key.ts';
 
@@ -523,7 +524,7 @@ export async function main(): Promise<void> {
       };
     },
   };
-  const bundled = [CONSOLE, DESKTOP_PET, searchWithChatKey(WEBSEARCH, chatKey), webFetchDefinition(chatKey)] as WorldDefinition<WorldSection>[];
+  const bundled = [CONSOLE, DESKTOP_PET, withClearableSecrets(searchWithChatKey(WEBSEARCH, chatKey)), withClearableSecrets(webFetchDefinition(chatKey))] as WorldDefinition<WorldSection>[];
 
   const builtins = await installBuiltinPackages({
     dir: extensionsDir(repoRoot()),
