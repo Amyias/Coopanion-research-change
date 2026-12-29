@@ -22,9 +22,10 @@ function maskKey(key: string): string {
 export class WebFetchWorld implements World {
   readonly id = 'web-fetch';
   private readonly opts: WebFetchOptions;
+  private host: WorldHost | null = null;
 
   constructor(opts: WebFetchOptions) {
-    this.opts = opts;
+    this.opts = { attachment: (handle) => this.host?.blob(handle) ?? null, ...opts };
   }
 
   /** No environment section: the tool's description says when to use it. */
@@ -39,12 +40,13 @@ export class WebFetchWorld implements World {
   webUi(language: Language = 'zh'): WorldWebUiDecl {
     const t = webFetchText(language);
     const has = (name: string) => !!this.opts.secret(name).trim();
-    const search = has(WEB_FETCH_PIXABAY_SECRET);
-    const pageReady = has(WEB_FETCH_SECRET) || this.opts.cfg.localFallback !== false;
+    const deepseek = has(WEB_FETCH_SECRET) || !!this.opts.chatKey?.();
+    const search = deepseek || has(WEB_FETCH_PIXABAY_SECRET);
+    const pageReady = deepseek || this.opts.cfg.localFallback !== false;
     return {
       label: t.moduleLabel,
       lamps: [
-        { label: t.fetch, state: pageReady ? 'online' : 'offline', hint: has(WEB_FETCH_SECRET) ? t.keySet : pageReady ? t.localReady : t.keyUnset },
+        { label: t.fetch, state: pageReady ? 'online' : 'offline', hint: deepseek ? t.keySet : pageReady ? t.localReady : t.keyUnset },
         { label: t.search, state: search ? 'online' : 'offline', hint: search ? t.keySet : t.keyUnset },
       ],
       badges: [
@@ -102,7 +104,11 @@ export class WebFetchWorld implements World {
     }
   }
 
-  async start(_host: WorldHost): Promise<void> {}
+  async start(host: WorldHost): Promise<void> {
+    this.host = host;
+  }
 
-  async stop(): Promise<void> {}
+  async stop(): Promise<void> {
+    this.host = null;
+  }
 }

@@ -101,8 +101,29 @@ function searchTool(overrides: {
   maxImageResults?: number;
   bingFallback?: boolean;
   bingBase?: string;
+  baseUrl?: string;
+  secret?: string;
 } = {}) {
-  return searchImagesTool(options(overrides));
+  return searchImagesTool(options({ secret: '', ...overrides }));
+}
+
+/** Serves DeepSeek's `POST /v1/tools/<api>`, recording each request's API, key and body. */
+async function deepseek(answer: (api: string, body: Record<string, unknown>) => { status?: number; body: unknown }) {
+  const calls: Array<{ api: string; key: string; body: Record<string, unknown> }> = [];
+  const server: Server = createServer((req, res) => {
+    let text = '';
+    req.on('data', (chunk) => { text += chunk; });
+    req.on('end', () => {
+      const call = { api: req.url!.replace('/v1/tools/', ''), key: req.headers.authorization ?? '', body: JSON.parse(text) as Record<string, unknown> };
+      calls.push(call);
+      const { status = 200, body } = answer(call.api, call.body);
+      res.writeHead(status, { 'Content-Type': 'application/json' });
+      res.end(JSON.stringify(body));
+    });
+  });
+  await new Promise<void>((done) => server.listen(0, '127.0.0.1', done));
+  closing.push(() => server.close());
+  return { baseUrl: `http://127.0.0.1:${(server.address() as AddressInfo).port}`, calls };
 }
 
 describe('web_fetch', () => {
@@ -300,7 +321,7 @@ describe('web_search_images', () => {
 
   it('says which key it needs when none is set', async () => {
     expect(await searchTool().handler({ query: 'corgi' }, {} as never))
-      .toBe('[tool failed] image search needs PIXABAY_API_KEY');
+      .toBe('[tool failed] image search needs a DeepSeek key or PIXABAY_API_KEY');
   });
 
   it('reports an empty answer as nothing found', async () => {
@@ -328,6 +349,77 @@ describe('web_search_images', () => {
   });
 });
 
+describe('web_search_images through DeepSeek', () => {
+  const found = { results: [{ title: 'A poster', url: 'https://example.com/page', image: { url: 'https://img.example.com/copy', originurl: 'https://example.com/original.png' } }] };
+
+  it('asks DeepSeek before Pixabay and names the page each picture is on', async () => {
+    const { baseUrl, calls } = await deepseek(() => ({ body: found }));
+    const pixabay = await serveGet((_path, res) => res.end('{}'));
+    const out = await searchTool({ baseUrl, secret: 'k', pixabayKey: 'p', pixabayBase: pixabay.origin }).handler({ query: 'poster' }, {} as never);
+    expect(out).toBe('web images: poster\n1. A poster — https://img.example.com/copy (on https://example.com/page · DeepSeek)');
+    expect(calls).toEqual([{ api: 'search', key: 'Bearer k', body: { type: 'text_to_image', query: 'poster', count: WEB_FETCH_DEFAULTS.maxImageResults } }]);
+    expect(pixabay.hits).toEqual([]);
+  });
+
+  it('goes on to Pixabay when DeepSeek refuses', async () => {
+    const { baseUrl } = await deepseek(() => ({ status: 402, body: { error: { message: 'Insufficient Balance' } } }));
+    const { origin } = await serveGet((_path, res) => res.end(JSON.stringify({ hits: [{ tags: 'a poster', user: '', largeImageURL: 'https://images.example.com/p.jpg' }] })));
+    expect(await searchTool({ baseUrl, secret: 'k', pixabayKey: 'p', pixabayBase: origin }).handler({ query: 'poster' }, {} as never))
+      .toContain('https://images.example.com/p.jpg (Pixabay)');
+  });
+
+  it('searches by an attachment or a picture URL, on DeepSeek alone', async () => {
+    const { baseUrl, calls } = await deepseek(() => ({ body: found }));
+    const bytes = Uint8Array.from([1, 2, 3]);
+    const by = searchImagesTool({
+      ...options({ baseUrl, secret: 'k' }),
+      attachment: (handle: string) => (handle === 'log:pic' ? { bytes, mime: 'image/png' } : handle === 'log:doc' ? { bytes, mime: 'application/pdf' } : null),
+    });
+    expect(await by.handler({ image: 'log:pic' }, {} as never)).toContain('on https://example.com/page');
+    await by.handler({ image: 'https://example.com/a.png', query: 'poster' }, {} as never);
+    expect(calls.map((call) => call.body)).toEqual([
+      { type: 'image_to_image', image: { base64: Buffer.from(bytes).toString('base64') }, count: WEB_FETCH_DEFAULTS.maxImageResults },
+      { type: 'image_to_image', image: { url: 'https://example.com/a.png' }, query: 'poster', count: WEB_FETCH_DEFAULTS.maxImageResults },
+    ]);
+    expect(await by.handler({ image: 'log:gone' }, {} as never)).toBe('[bad input] no attachment log:gone');
+    expect(await by.handler({ image: 'log:doc' }, {} as never)).toBe('[bad input] log:doc is application/pdf, not a picture');
+    expect(calls).toHaveLength(2);
+  });
+
+  it('does not search the picture\'s words elsewhere when DeepSeek refuses the picture', async () => {
+    const { baseUrl } = await deepseek(() => ({ status: 400, body: { error: { message: 'Content Exists Risk' } } }));
+    const pixabay = await serveGet((_path, res) => res.end('{}'));
+    expect(await searchTool({ baseUrl, secret: 'k', pixabayKey: 'p', pixabayBase: pixabay.origin }).handler({ image: 'https://example.com/a.png', query: 'poster' }, {} as never))
+      .toBe('[fetch failed] DeepSeek Search API 400: Content Exists Risk');
+    expect(pixabay.hits).toEqual([]);
+  });
+
+  it('says a picture search needs a DeepSeek key', async () => {
+    expect(await searchTool({ pixabayKey: 'p' }).handler({ image: 'https://example.com/a.png' }, {} as never))
+      .toBe('[tool failed] searching by picture needs a DeepSeek key');
+  });
+});
+
+describe('web_fetch on the shared chat key', () => {
+  const shared = (baseUrl: string, allowLocal = true) => webFetchTool({ ...options({ baseUrl, secret: '', localFallback: true, maxImageLinks: 0, allowLocal }), chatKey: () => 'chat' });
+
+  it('reads on this machine and leaves the paid API alone', async () => {
+    const { baseUrl, calls } = await deepseek(() => ({ body: { title: '', content: 'through the API' } }));
+    const { origin } = await serveGet((_path, res) => { res.setHeader('Content-Type', 'text/html'); res.end('<title>T</title><p>read here</p>'); });
+    expect(await shared(baseUrl).handler({ url: `${origin}/` }, {} as never)).toContain('read here');
+    expect(calls).toEqual([]);
+  });
+
+  it('asks the API for a page this machine cannot read, but never for one in the local network', async () => {
+    const { baseUrl, calls } = await deepseek(() => ({ body: { title: 'T', content: 'through the API' } }));
+    const { origin } = await serveGet((_path, res) => { res.writeHead(403); res.end(); });
+    expect(await shared(baseUrl).handler({ url: `${origin}/` }, {} as never)).toContain('through the API');
+    expect(calls).toMatchObject([{ api: 'fetch', key: 'Bearer chat' }]);
+    expect(await shared(baseUrl, false).handler({ url: `${origin}/` }, {} as never)).toContain('resolves into the local network');
+    expect(calls).toHaveLength(1);
+  });
+});
+
 /** A World whose secrets can change, as the settings page's setKey does. */
 function settingsWorld(keys: Record<string, string> = {}) {
   const secrets: Record<string, string> = { ...keys };
@@ -348,7 +440,7 @@ describe('the settings page', () => {
     expect(ui.lamps?.map((lamp) => [lamp.label, lamp.state])).toEqual([['Pages', 'online'], ['Pictures', 'online']]);
     expect(ui.lamps?.[0]?.hint).toBe('Local read');
     expect(ui.badges?.map((badge) => [badge.label, badge.value])).toEqual([
-      ['Page key', 'none'],
+      ['DeepSeek key', 'none'],
       ['Pixabay key', 'Set'],
     ]);
   });

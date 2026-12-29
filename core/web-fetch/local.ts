@@ -1,6 +1,5 @@
 /**
- * Reading one page directly from this machine: the fallback when no Fetch API key is set or the API
- * call fails. It shares the SSRF, redirect, timeout and size guards in http.ts; page-text.ts turns the
+ * Reading one page directly from this machine. It shares the SSRF, redirect, timeout and size guards in http.ts; page-text.ts turns the
  * markup into text.
  */
 import { openUrl } from './http.ts';

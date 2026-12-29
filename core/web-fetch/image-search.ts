@@ -1,12 +1,14 @@
 /**
  * Finding pictures on the web: a provider answers with a picture's direct address, which is what
- * `web_fetch_image` takes. Pixabay needs a free key, set once in the settings page; Bing's image
- * search needs none, so it answers when the API has no key or finds nothing.
+ * `web_fetch_image` takes. DeepSeek's Search API comes first when there is a key for it, and is the only one
+ * that searches by picture; then Pixabay, with a free key of its own; Bing's image search needs none, so it
+ * answers when the others have no key or find nothing.
  */
 import { searchBingImages } from './bing-images.ts';
+import { callDeepSeek, type DeepSeekCall } from './deepseek.ts';
 import { reasonOf } from './image.ts';
 
-export type ImageProvider = 'Pixabay' | 'Bing';
+export type ImageProvider = 'DeepSeek' | 'Pixabay' | 'Bing';
 
 export interface ImageHit {
   /** What the picture shows, in the provider's words. */
@@ -15,6 +17,8 @@ export interface ImageHit {
   url: string;
   /** The photographer or uploader, for a credit line. */
   credit: string;
+  /** The page the picture is on, when the provider says. */
+  page?: string;
   /** Which provider answered, for the receipt. */
   provider: ImageProvider;
 }
@@ -29,7 +33,14 @@ export class ImageSearchError extends Error {
   }
 }
 
+/** A picture to search by: its address, or its bytes as plain Base64. */
+export type PictureQuery = { url: string } | { base64: string };
+
 export interface ImageSearchOptions {
+  /** DeepSeek's Search API, when there is a key for it. */
+  deepseek?: DeepSeekCall;
+  /** Search by this picture; only DeepSeek does. */
+  image?: PictureQuery;
   maxResults: number;
   timeoutMs: number;
   pixabayKey: string;
@@ -72,6 +83,22 @@ const toHit = (title: unknown, url: unknown, credit: unknown, provider: ImagePro
   };
 };
 
+/** `image.url` is DeepSeek's own copy of the picture, good for seven days; the original address may refuse a reader. */
+async function fromDeepSeek(query: string, opts: ImageSearchOptions, call: DeepSeekCall): Promise<ImageHit[]> {
+  const body = await callDeepSeek(call, 'search', 'Search', {
+    type: opts.image ? 'image_to_image' : 'text_to_image',
+    ...(query ? { query } : {}),
+    ...(opts.image ? { image: opts.image } : {}),
+    count: opts.maxResults,
+  });
+  const results = Array.isArray(body.results) ? (body.results as Array<Record<string, unknown>>) : [];
+  return results.flatMap((item) => {
+    const image = (item.image ?? {}) as Record<string, unknown>;
+    const hit = toHit(item.title || image.image_alt, image.url ?? image.originurl, '', 'DeepSeek');
+    return hit ? [{ ...hit, ...(typeof item.url === 'string' && item.url ? { page: item.url } : {}) }] : [];
+  });
+}
+
 async function fromPixabay(query: string, opts: ImageSearchOptions, key: string): Promise<ImageHit[]> {
   const base = (opts.pixabayBase ?? PIXABAY_BASE).replace(/\/+$/, '');
   const language = searchLanguage(query);
@@ -90,8 +117,10 @@ async function fromPixabay(query: string, opts: ImageSearchOptions, key: string)
 /** Picture addresses for a query, from the first provider that has one; a refusal is the last one's reason. */
 export async function searchImages(query: string, opts: ImageSearchOptions): Promise<ImageHit[]> {
   const providers: Array<() => Promise<ImageHit[]>> = [];
-  if (opts.pixabayKey) providers.push(() => fromPixabay(query, opts, opts.pixabayKey));
-  if (opts.bingFallback !== false) {
+  const { deepseek } = opts;
+  if (deepseek) providers.push(() => fromDeepSeek(query, opts, deepseek));
+  if (opts.pixabayKey && !opts.image) providers.push(() => fromPixabay(query, opts, opts.pixabayKey));
+  if (opts.bingFallback !== false && !opts.image) {
     providers.push(() => searchBingImages(query, {
       maxResults: opts.maxResults,
       timeoutMs: opts.timeoutMs,
@@ -100,7 +129,7 @@ export async function searchImages(query: string, opts: ImageSearchOptions): Pro
     }));
   }
   if (providers.length === 0) {
-    throw new ImageSearchError('no-provider', 'image search needs a Pixabay key');
+    throw new ImageSearchError('no-provider', 'image search needs a key');
   }
 
   let lastError: unknown;
@@ -113,5 +142,5 @@ export async function searchImages(query: string, opts: ImageSearchOptions): Pro
     }
   }
   if (lastError) throw lastError;
-  throw new ImageSearchError('no-results', `nothing found for "${query}"`);
+  throw new ImageSearchError('no-results', query ? `nothing found for "${query}"` : 'nothing like the picture was found');
 }

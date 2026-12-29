@@ -5,6 +5,7 @@ const MAC = process.platform === 'darwin';
 
 const ptBR: Translation<CoreText> = {
   settings: {
+    shareDeepSeekKey: { title: "Chave da DeepSeek compartilhada", description: "A busca na web, a busca de imagens e a leitura de páginas usam a chave da DeepSeek do seu serviço de chat quando não têm uma própria. A DeepSeek cobra cada solicitação do seu saldo." },
     autoUpdate: { title: "Atualizações automáticas", description: "Baixa atualizações automaticamente e as instala ao sair. Desativar esta opção interrompe imediatamente a busca e os downloads e impede a instalação automática de atualizações já baixadas." },
     language: { title: 'Idioma', description: 'A interface e Coo usam este idioma. Vale na hora.' },
     telemetry: { title: 'Estatísticas de uso anônimas', description: 'Envia contagens de uso e configurações, nunca conversas, para ajudar a melhorar o Coopanion. Os campos estão listados em docs/TELEMETRY.md.' },

@@ -115,7 +115,7 @@ describe('the picture search falls back to Bing', () => {
   it('asks nothing when the fallback is off and there is no key', async () => {
     await expect(searchImages('corgi', options({ bingFallback: false }))).rejects.toMatchObject({
       kind: 'no-provider',
-      message: 'image search needs a Pixabay key',
+      message: 'image search needs a key',
     });
   });
 

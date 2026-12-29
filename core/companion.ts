@@ -86,7 +86,8 @@ import COO_BOT, { DISPLAY_NAME, followLanguage as followPersonaLanguage, persona
 import { DEPLOYMENT, MERGED_WORLD, seed } from './seed.ts';
 import { crashFields, describeEndpoint, publicExtensionName, Telemetry, type Counter } from './telemetry.ts';
 import { AUTO_UPDATE_DEFAULT, autoUpdateProperties, watchAutoUpdate, type UpdateConfig } from './update-settings.ts';
-import { WEB_FETCH } from './web-fetch/index.ts';
+import { WEB_FETCH, webFetchDefinition } from './web-fetch/index.ts';
+import { SHARE_DEFAULT, SHARE_KEY, deepseekChatKey, searchWithChatKey } from './deepseek-key.ts';
 
 /** The active endpoint's key is set in the process environment or the endpoint's `.env`; a ChatGPT plan's endpoint is signed in. */
 function hasKey(config: CoreConfig): boolean {
@@ -151,6 +152,7 @@ function companionGroup(language: Language): ConfigGroup {
         language: { type: 'string', title: s.language.title, description: s.language.description, enum: [...LANGUAGES], 'x-options': LANGUAGE_OPTIONS, 'x-hot': true },
         [TELEMETRY_KEY]: { type: 'boolean', title: s.telemetry.title, description: s.telemetry.description },
         [CONTEXT_RING_KEY]: { type: 'boolean', title: s.contextRing.title, description: s.contextRing.description, 'x-hot': true },
+        [SHARE_KEY]: { type: 'boolean', title: s.shareDeepSeekKey.title, description: s.shareDeepSeekKey.description, 'x-hot': true },
         ...autoUpdateProperties(language),
         // Cormini copies `rounds` when the bot is built, so a change applies from the next start
         'rounds.soft': { type: 'integer', title: s.roundsSoft.title, minimum: 1, 'x-suffix': s.roundsSoft.suffix, 'x-hot': false, description: s.roundsSoft.description },
@@ -502,7 +504,7 @@ export async function main(): Promise<void> {
     declares: [CONSOLE.id, DESKTOP_PET.id, WEBSEARCH.id, WEB_FETCH.id],
     defaults: () => ({
       ...COO_BOT.defaults(),
-      companion: { telemetry: true, contextRing: false, autoUpdate: AUTO_UPDATE_DEFAULT },
+      companion: { telemetry: true, contextRing: false, autoUpdate: AUTO_UPDATE_DEFAULT, shareDeepSeekKey: SHARE_DEFAULT },
     }),
     // the bot package's build, with Coopanion's settings after the Persona's own
     build: (loaded, worlds) => {
@@ -518,7 +520,8 @@ export async function main(): Promise<void> {
       };
     },
   };
-  const bundled = [CONSOLE, DESKTOP_PET, WEBSEARCH, WEB_FETCH] as WorldDefinition<WorldSection>[];
+  const chatKey = () => (config ? deepseekChatKey(config, providersRoot()) : '');
+  const bundled = [CONSOLE, DESKTOP_PET, searchWithChatKey(WEBSEARCH, chatKey), webFetchDefinition(chatKey)] as WorldDefinition<WorldSection>[];
 
   const builtins = await installBuiltinPackages({
     dir: extensionsDir(repoRoot()),

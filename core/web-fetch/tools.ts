@@ -1,21 +1,26 @@
 /** The tools of the `web-fetch` World: `web_fetch` reads one page as Markdown through DeepSeek's Fetch API. */
 import type { ToolDef } from 'cortico/core/types.ts';
 import { WEB_FETCH_DEFAULTS, WEB_FETCH_PIXABAY_SECRET, WEB_FETCH_SECRET, type WebFetchConfigSection } from './config.ts';
+import { callDeepSeek } from './deepseek.ts';
 import { ImageError, readImage, type ImageFailure, type ImageResult } from './image.ts';
-import { ImageSearchError, searchImages, type ImageHit } from './image-search.ts';
+import { ImageSearchError, searchImages, type ImageHit, type PictureQuery } from './image-search.ts';
+import { OpenError } from './http.ts';
 import { readLocalPage } from './local.ts';
 import { readPageImages } from './page-images.ts';
 import type { PageText } from './page-text.ts';
 
 /** The API refuses a longer URL, and one with credentials in it. */
 const URL_MAX = 8192;
-const RETRY_DELAYS_MS = [1000, 3000];
 
 export interface WebFetchOptions {
   /** The live `worlds.web-fetch` section: a change in the panel takes effect on the next call. */
   cfg: WebFetchConfigSection;
   secret(name: string): string;
   storeSecret(name: string, value: string): void;
+  /** The key of a DeepSeek chat endpoint while it may be shared; empty otherwise. */
+  chatKey?(): string;
+  /** The bytes behind an attachment handle, once the World runs. */
+  attachment?(handle: string): { bytes: Uint8Array; mime: string } | null;
   /** Tests read from a server on this machine; the definition never sets it. */
   allowLocal?: boolean;
   /** Tests point the providers at a local server; the definition never sets them. */
@@ -45,7 +50,7 @@ const PAGE_PARAMETERS = {
 export const WEB_FETCH_TOOL_DECL: Omit<ToolDef, 'handler'> = {
   name: 'web_fetch',
   description:
-    'Read one web page as Markdown or readable text, then list the picture addresses it carries when the page allows a direct read; hand one to web_fetch_image to look at it. Use it when the person hands over a link or a search result needs its full text; web_search results usually carry enough summary on their own. A long page is cut at the receipt limit and states the offset for the next call; call again with that offset to continue. When a key is set the page goes through DeepSeek Fetch API; without one, or when that request fails, it is read directly from this machine: its main content comes first, and the receipt states the offset where the rest of the page, such as navigation and sidebars, starts. One page per call.',
+    'Read one web page as Markdown or readable text, then list the picture addresses it carries when the page allows a direct read; hand one to web_fetch_image to look at it. Use it when the person hands over a link or a search result needs its full text; web_search results usually carry enough summary on their own. A long page is cut at the receipt limit and states the offset for the next call; call again with that offset to continue. The page is read through DeepSeek\'s Fetch API or directly from this machine. Read directly, its main content comes first and the receipt states the offset where the rest of the page, such as navigation and sidebars, starts. One page per call.',
   tags: ['read'],
   parameters: PAGE_PARAMETERS,
 };
@@ -61,27 +66,19 @@ export const WEB_FETCH_IMAGE_TOOL_DECL: Omit<ToolDef, 'handler'> = {
 export const WEB_FETCH_SEARCH_IMAGES_TOOL_DECL: Omit<ToolDef, 'handler'> = {
   name: 'web_search_images',
   description:
-    'Find pictures on the web and return their direct URLs, one per line. Pixabay answers when its key is set; otherwise, or when it finds nothing, Bing\'s image search answers. Hand one of those URLs to web_fetch_image to look at the picture. Use it when the person asks for a picture of something.',
+    'Find pictures on the web and return their direct URLs, one per line, with the page each is on when it is known. Give query to find pictures of something, or image to find where a picture appears and pictures like it: the handle that starts a [blob …] line in your context, or a direct picture URL. A picture given as image is sent to DeepSeek. Hand one of the URLs to web_fetch_image to look at the picture.',
   tags: ['read'],
   parameters: {
     type: 'object',
     additionalProperties: false,
     properties: {
-      query: { type: 'string', minLength: 1, maxLength: 200, description: 'What the picture should show, in a few words.' },
+      query: { type: 'string', minLength: 1, maxLength: 200, description: 'What the picture should show, in a few words. With image, optional words that narrow the search.' },
+      image: { type: 'string', minLength: 1, maxLength: URL_MAX, description: 'An attachment handle or a direct picture URL to search by.' },
     },
-    required: ['query'],
   },
 };
 
 export const WEB_FETCH_TOOL_DECLS: ReadonlyArray<Omit<ToolDef, 'handler'>> = [WEB_FETCH_TOOL_DECL, WEB_FETCH_IMAGE_TOOL_DECL, WEB_FETCH_SEARCH_IMAGES_TOOL_DECL];
-
-class FetchError extends Error {
-  readonly status: number;
-  constructor(message: string, status: number) {
-    super(message);
-    this.status = status;
-  }
-}
 
 /** The bracket each refusal opens with, so a receipt says at once which way the call failed. */
 const IMAGE_FAILURE: Record<ImageFailure, string> = {
@@ -89,16 +86,6 @@ const IMAGE_FAILURE: Record<ImageFailure, string> = {
   fetch: 'fetch failed',
   'not-image': 'not an image',
   'too-large': 'too large',
-};
-
-const retryable = (status: number): boolean => status === 408 || status === 429 || status >= 500;
-const statusOf = (body: string): string => {
-  try {
-    const value = (JSON.parse(body) as { error?: { message?: unknown } }).error?.message;
-    return typeof value === 'string' ? value.slice(0, 200) : '';
-  } catch {
-    return '';
-  }
 };
 
 /** The URL as the API wants it, or null when it is not an absolute http(s) URL with a host and no credentials. */
@@ -116,67 +103,48 @@ function fetchableUrl(raw: string): string | null {
 }
 
 async function fetchPage(opts: WebFetchOptions, key: string, url: string): Promise<PageText> {
-  let lastError: unknown;
-  const base = (opts.cfg.baseUrl.trim() || WEB_FETCH_DEFAULTS.baseUrl).replace(/\/+$/, '');
-  for (let attempt = 0; attempt <= RETRY_DELAYS_MS.length; attempt++) {
-    if (attempt > 0) await new Promise((done) => setTimeout(done, RETRY_DELAYS_MS[attempt - 1]));
-    const abort = new AbortController();
-    const timer = setTimeout(() => abort.abort(), opts.cfg.timeoutMs);
-    try {
-      const res = await fetch(`${base}/v1/tools/fetch`, {
-        method: 'POST',
-        headers: { Authorization: `Bearer ${key}`, 'Content-Type': 'application/json', Accept: 'application/json' },
-        body: JSON.stringify({ url }),
-        signal: abort.signal,
-      });
-      const body = await res.text();
-      if (!res.ok) {
-        const detail = statusOf(body);
-        const error = new FetchError(`DeepSeek Fetch API ${res.status}${detail ? `: ${detail}` : ''}`, res.status);
-        if (retryable(res.status)) {
-          lastError = error;
-          continue;
-        }
-        throw error;
-      }
-      const page = JSON.parse(body) as { title?: unknown; content?: unknown };
-      const content = typeof page.content === 'string' ? page.content : '';
-      return { title: typeof page.title === 'string' ? page.title : '', content, mainEnd: content.length };
-    } catch (error) {
-      if (error instanceof FetchError && !retryable(error.status)) throw error;
-      lastError = error;
-    } finally {
-      clearTimeout(timer);
-    }
-  }
-  throw lastError instanceof Error ? lastError : new Error(String(lastError));
+  const page = await callDeepSeek({ baseUrl: opts.cfg.baseUrl, key, timeoutMs: opts.cfg.timeoutMs }, 'fetch', 'Fetch', { url });
+  const content = typeof page.content === 'string' ? page.content : '';
+  return { title: typeof page.title === 'string' ? page.title : '', content, mainEnd: content.length };
 }
 
-/** The Fetch API when a key is set and it answers; otherwise, or on failure, this machine. */
-async function readPage(opts: WebFetchOptions, key: string, url: string): Promise<PageText> {
-  const local = opts.cfg.localFallback !== false;
-  const localOptions = {
+/** This World's own DeepSeek key, else the shared chat key while the address is DeepSeek's. */
+function deepseekKey(opts: WebFetchOptions): { key: string; shared: boolean } {
+  const own = opts.secret(WEB_FETCH_SECRET).trim();
+  return own ? { key: own, shared: false } : { key: opts.chatKey?.() ?? '', shared: true };
+}
+
+/**
+ * With this World's own key, the Fetch API and then this machine. On the shared chat key this machine comes
+ * first, and the paid API reads what it could not.
+ */
+async function readPage(opts: WebFetchOptions, { key, shared }: { key: string; shared: boolean }, url: string): Promise<PageText> {
+  const onMachine = () => readLocalPage(url, {
     timeoutMs: opts.cfg.timeoutMs,
     maxBytes: opts.cfg.pageMaxBytes,
     ...(opts.allowLocal ? { allowLocal: true } : {}),
-  };
+  });
+  const throughApi = () => fetchPage(opts, key, url);
+  if (!key) return onMachine();
+  if (opts.cfg.localFallback === false) return throughApi();
+  const [first, second] = shared ? [onMachine, throughApi] : [throughApi, onMachine];
   const detail = (error: unknown): string => (error instanceof Error ? error.message : String(error));
-  if (key) {
+  let page: PageText;
+  try {
+    page = await first();
+  } catch (firstError) {
+    // an address in the local network is not handed to the API either
+    if (shared && firstError instanceof OpenError && firstError.kind === 'blocked') throw firstError;
     try {
-      const page = await fetchPage(opts, key, url);
-      if (page.content || !local) return page;
-      const fallback = await readLocalPage(url, localOptions).catch(() => null);
-      return fallback?.content ? fallback : page;
-    } catch (apiError) {
-      if (!local) throw apiError;
-      try {
-        return await readLocalPage(url, localOptions);
-      } catch (localError) {
-        throw new Error(`${detail(apiError)}; local read also failed: ${detail(localError)}`);
-      }
+      return await second();
+    } catch (secondError) {
+      const [api, local] = shared ? [secondError, firstError] : [firstError, secondError];
+      throw new Error(`${detail(api)}; local read also failed: ${detail(local)}`);
     }
   }
-  return readLocalPage(url, localOptions);
+  if (page.content) return page;
+  const other = await second().catch(() => null);
+  return other?.content ? other : page;
 }
 
 /**
@@ -205,8 +173,8 @@ export function webFetchTool(opts: WebFetchOptions): ToolDef {
     handler: async (args) => {
       const url = fetchableUrl(typeof args.url === 'string' ? args.url.trim() : '');
       if (!url) return '[bad input] url must be an absolute http or https URL with a host and no credentials';
-      const key = opts.secret(WEB_FETCH_SECRET).trim();
-      if (!key && opts.cfg.localFallback === false) return `[tool failed] web fetch is not configured (missing ${WEB_FETCH_SECRET})`;
+      const key = deepseekKey(opts);
+      if (!key.key && opts.cfg.localFallback === false) return `[tool failed] web fetch is not configured (missing ${WEB_FETCH_SECRET})`;
       const rawOffset = args.offset;
       if (rawOffset !== undefined && (typeof rawOffset !== 'number' || !Number.isInteger(rawOffset) || rawOffset < 0)) {
         return '[bad input] offset must be a non-negative integer';
@@ -287,13 +255,27 @@ export function searchImagesTool(opts: WebFetchOptions): ToolDef {
     ...WEB_FETCH_SEARCH_IMAGES_TOOL_DECL,
     handler: async (args) => {
       const query = typeof args.query === 'string' ? args.query.trim() : '';
-      if (!query || query.length > 200) return '[bad input] query must be 1 to 200 characters';
+      const by = typeof args.image === 'string' ? args.image.trim() : '';
+      if (query.length > 200 || (!query && !by)) return '[bad input] query must be 1 to 200 characters';
+      const { key } = deepseekKey(opts);
+      let image: PictureQuery | undefined;
+      if (by) {
+        if (!key) return '[tool failed] searching by picture needs a DeepSeek key';
+        const url = /^https?:/i.test(by) ? fetchableUrl(by) : null;
+        const held = url ? null : opts.attachment?.(by);
+        if (url) image = { url };
+        else if (!held) return `[bad input] no attachment ${by}`;
+        else if (!held.mime.startsWith('image/')) return `[bad input] ${by} is ${held.mime}, not a picture`;
+        else image = { base64: Buffer.from(held.bytes).toString('base64') };
+      }
       let hits: ImageHit[];
       try {
         hits = await searchImages(query, {
           maxResults: opts.cfg.maxImageResults,
           timeoutMs: opts.cfg.timeoutMs,
           pixabayKey: opts.secret(WEB_FETCH_PIXABAY_SECRET).trim(),
+          ...(key ? { deepseek: { baseUrl: opts.cfg.baseUrl, key, timeoutMs: opts.cfg.timeoutMs } } : {}),
+          ...(image ? { image } : {}),
           bingFallback: opts.cfg.bingFallback,
           ...(opts.pixabayBase ? { pixabayBase: opts.pixabayBase } : {}),
           ...(opts.bingBase ? { bingBase: opts.bingBase } : {}),
@@ -301,14 +283,17 @@ export function searchImagesTool(opts: WebFetchOptions): ToolDef {
         });
       } catch (error) {
         if (error instanceof ImageSearchError) {
-          if (error.kind === 'no-provider') return `[tool failed] image search needs ${WEB_FETCH_PIXABAY_SECRET}`;
+          if (error.kind === 'no-provider') return `[tool failed] image search needs a DeepSeek key or ${WEB_FETCH_PIXABAY_SECRET}`;
           if (error.kind === 'no-results') return `[no results] ${error.message}`;
         }
         return `[fetch failed] ${error instanceof Error ? error.message : String(error)}`;
       }
       return [
-        `web images: ${query}`,
-        ...hits.map((hit, index) => `${index + 1}. ${hit.title} — ${hit.url}${hit.credit ? ` (by ${hit.credit} · ${hit.provider})` : ` (${hit.provider})`}`),
+        `web images: ${query || 'like the given picture'}`,
+        ...hits.map((hit, index) => {
+          const from = [hit.credit && `by ${hit.credit}`, hit.page && `on ${hit.page}`, hit.provider].filter(Boolean).join(' · ');
+          return `${index + 1}. ${hit.title} — ${hit.url} (${from})`;
+        }),
       ].join('\n');
     },
   };

@@ -100,7 +100,7 @@ describe('searchImages', () => {
   it('says which key it needs when none is set', async () => {
     await expect(searchImages('corgi', options())).rejects.toMatchObject({
       kind: 'no-provider',
-      message: 'image search needs a Pixabay key',
+      message: 'image search needs a key',
     });
   });
 });
