@@ -5,25 +5,31 @@
  * only the install is handed back to the app.
  *
  * The release API answers everything the check needs — the version in its tag and, for each asset, its
- * size and sha256 digest — so nothing is fetched from `github.com` before a download is actually due.
- * An older answer without a digest falls back to the release's `latest.yml` (electron-builder's file),
+ * size and sha256 digest — so nothing is fetched from github.com before a download is actually due.
+ * An older answer without a digest falls back to the release's latest.yml (electron-builder's file),
  * which then has to be fetched from the same host.
  *
- * The returned object is the surface `manageUpdates` (updater.cjs) drives: checkForUpdates,
+ * Requests can go through an HTTP proxy: the app resolves the system proxy per URL (Electron's
+ * resolveProxy) and the environment variables HTTPS_PROXY / HTTP_PROXY / ALL_PROXY are the fallback.
+ * HTTPS through a proxy uses a CONNECT tunnel; NO_PROXY skips the proxy for matching hosts.
+ *
+ * The returned object is the surface manageUpdates (updater.cjs) drives: checkForUpdates,
  * downloadUpdate, quitAndInstall.
  */
 const { createHash } = require('node:crypto');
-const { createWriteStream, existsSync, mkdirSync, readFileSync, renameSync, rmSync } = require('node:fs');
+const { createWriteStream, existsSync, mkdirSync, readFileSync, readdirSync, renameSync, rmSync } = require('node:fs');
 const { join } = require('node:path');
-const { get: httpsGet } = require('node:https');
-const { get: httpGet } = require('node:http');
+const { get: httpsGet, request: httpsRequest } = require('node:https');
+const { get: httpGet, request: httpRequest } = require('node:http');
 
 const USER_AGENT = 'coopanion-updater';
-/** One metadata request; the download sets its own inactivity timeout on the socket. */
+/** How long a request may wait for the response headers; the body is read with its own idle timeout. */
 const REQUEST_TIMEOUT_MS = 20_000;
+/** The longest gap between two body chunks before a download fails. */
+const BODY_IDLE_MS = 60_000;
 const MAX_REDIRECTS = 5;
 
-/** The repository and the cache directory name `electron-builder` wrote into `app-update.yml`. */
+/** The repository and the cache directory name electron-builder wrote into app-update.yml. */
 function releaseSource(file) {
   const fallback = { owner: 'Amyias', repo: 'Coopanion-research-change', cacheDirName: 'coopanion-updater' };
   if (!existsSync(file)) return fallback;
@@ -35,7 +41,7 @@ function releaseSource(file) {
   };
 }
 
-/** `1.2.10` above `1.2.9`; an unparsable side never counts as newer. */
+/** 1.2.10 above 1.2.9; an unparsable side never counts as newer. */
 function isNewer(candidate, current) {
   const parts = (value) => {
     const match = /^v?(\d+)\.(\d+)\.(\d+)$/.exec(String(value));
@@ -65,7 +71,7 @@ function channelName(arch) {
   return String(arch) === 'arm64' ? 'latest-arm64.yml' : 'latest.yml';
 }
 
-/** The fields of `latest.yml` this updater reads; the first file is the setup it downloads. */
+/** The fields of latest.yml this updater reads; the first file is the setup it downloads. */
 function channelInfo(text) {
   const version = /^version:\s*(\S+)\s*$/m.exec(text)?.[1];
   const url = /^\s*-\s*url:\s*(\S+)\s*$/m.exec(text)?.[1];
@@ -75,7 +81,7 @@ function channelInfo(text) {
   return { version, url, sha512, size };
 }
 
-/** A cancellation handle with the shape `manageUpdates` expects. */
+/** A cancellation handle with the shape manageUpdates expects. */
 function cancellationToken() {
   const listeners = [];
   const token = {
@@ -92,57 +98,162 @@ function cancellationToken() {
   return token;
 }
 
-/** One GET, following redirects; the caller reads the stream. The whole exchange has a deadline so a
- * stalled connection fails instead of hanging the check. */
-function request(url, token, redirects = MAX_REDIRECTS) {
-  return new Promise((resolve, reject) => {
-    if (token?.cancelled) { reject(new Error('cancelled')); return; }
-    const client = url.startsWith('https:') ? httpsGet : httpGet;
-    const req = client(url, { headers: { 'User-Agent': USER_AGENT, Accept: 'application/vnd.github+json' } }, (res) => {
-      const status = res.statusCode ?? 0;
-      if (status >= 300 && status < 400 && res.headers.location && redirects > 0) {
-        res.resume();
-        resolve(request(new URL(res.headers.location, url).href, token, redirects - 1));
-        return;
-      }
-      if (status !== 200) {
-        res.resume();
-        reject(new Error(`${url} -> HTTP ${status}`));
-        return;
-      }
-      resolve(res);
-    });
-    deadline(req, REQUEST_TIMEOUT_MS, url, token, reject);
+/** Whether NO_PROXY's comma-separated entries exempt host. */
+function noProxyMatch(host, list) {
+  return String(list).split(',').map((entry) => entry.trim().toLowerCase()).filter(Boolean).some((entry) => {
+    if (entry === '*') return true;
+    const clean = entry.replace(/:\d+$/, '').replace(/^\./, '');
+    return host === clean || host.endsWith(`.${clean}`);
   });
 }
 
-/** Fails the request when it has not answered in time, and when it is cancelled. */
-function deadline(req, ms, url, token, reject) {
-  const timer = setTimeout(() => req.destroy(new Error(`${url} timed out`)), ms);
-  req.on('close', () => clearTimeout(timer));
-  req.on('error', (error) => { clearTimeout(timer); reject(error); });
-  token?.onCancel(() => req.destroy(new Error('cancelled')));
+/** The proxy URL for url from the environment (HTTPS_PROXY/HTTP_PROXY/ALL_PROXY/NO_PROXY), or null for direct. */
+function envProxy(url, env = process.env) {
+  let target;
+  try { target = new URL(url); } catch { return null; }
+  const no = env.NO_PROXY ?? env.no_proxy ?? '';
+  if (no && noProxyMatch(target.hostname.toLowerCase(), no)) return null;
+  const pickVar = (...names) => names.map((name) => env[name]).find(Boolean);
+  const raw = target.protocol === 'https:'
+    ? pickVar('HTTPS_PROXY', 'https_proxy', 'ALL_PROXY', 'all_proxy')
+    : pickVar('HTTP_PROXY', 'http_proxy', 'ALL_PROXY', 'all_proxy');
+  if (!raw) return null;
+  try {
+    const value = /^[a-z][a-z0-9+.-]*:\/\//i.test(raw) ? raw : `http://${raw}`;
+    return new URL(value).href;
+  } catch {
+    return null;
+  }
 }
 
-async function requestText(url, token) {
-  const res = await request(url, token);
+/**
+ * One response for url through proxyUrl (or direct). The deadline covers the wait for headers; the body
+ * is read by the caller with its own idle timeout. Supports HTTP proxies with or without credentials.
+ */
+function openResponse(url, proxyUrl, token, timeoutMs = REQUEST_TIMEOUT_MS) {
+  return new Promise((resolve, reject) => {
+    let done = false;
+    let timer;
+    let req;
+    let tunnel;
+    const cleanup = () => clearTimeout(timer);
+    const fail = (error) => {
+      if (done) return;
+      done = true;
+      cleanup();
+      try { req?.destroy(); } catch { /* already gone */ }
+      try { tunnel?.destroy(); } catch { /* already gone */ }
+      reject(error);
+    };
+    const succeed = (res) => {
+      if (done) { res.resume(); return; }
+      done = true;
+      cleanup();
+      resolve(res);
+    };
+    timer = setTimeout(() => fail(new Error(`${url} timed out`)), timeoutMs);
+    token?.onCancel(() => fail(new Error('cancelled')));
+    const headers = { 'User-Agent': USER_AGENT, Accept: 'application/vnd.github+json' };
+    try {
+      const target = new URL(url);
+      if (!proxyUrl) {
+        const client = target.protocol === 'https:' ? httpsGet : httpGet;
+        req = client(url, { headers }, (res) => succeed(res));
+        req.on('error', fail);
+        return;
+      }
+      const proxy = new URL(proxyUrl);
+      if (proxy.protocol !== 'http:' && proxy.protocol !== 'https:') throw new Error(`the proxy scheme ${proxy.protocol} is not supported`);
+      const proxySecure = proxy.protocol === 'https:';
+      const proxyRequest = proxySecure ? httpsRequest : httpRequest;
+      const proxyTarget = {
+        agent: false, host: proxy.hostname, port: Number(proxy.port) || (proxySecure ? 443 : 80),
+        ...(proxySecure ? { servername: proxy.hostname } : {}),
+      };
+      const proxyHeaders = { ...headers };
+      if (proxy.username || proxy.password) {
+        const credentials = `${decodeURIComponent(proxy.username)}:${decodeURIComponent(proxy.password)}`;
+        proxyHeaders['Proxy-Authorization'] = `Basic ${Buffer.from(credentials).toString('base64')}`;
+      }
+      if (target.protocol === 'http:') {
+        req = proxyRequest({
+          ...proxyTarget, method: 'GET', path: url,
+          headers: { ...proxyHeaders, Host: target.host },
+        }, (res) => succeed(res));
+        req.on('error', fail);
+        req.end();
+        return;
+      }
+      const targetPort = Number(target.port) || 443;
+      tunnel = proxyRequest({
+        ...proxyTarget, method: 'CONNECT',
+        path: `${target.hostname}:${targetPort}`,
+        headers: { ...proxyHeaders, Host: `${target.hostname}:${targetPort}` },
+      });
+      tunnel.on('connect', (res, socket) => {
+        if (res.statusCode !== 200) { socket.destroy(); fail(new Error(`proxy CONNECT -> HTTP ${res.statusCode}`)); return; }
+        if (done) { socket.destroy(); return; }
+        req = httpsGet(url, { headers, socket, agent: false, servername: target.hostname }, (response) => succeed(response));
+        req.on('error', fail);
+      });
+      tunnel.on('error', fail);
+      tunnel.end();
+    } catch (error) {
+      fail(error);
+    }
+  });
+}
+
+/** One GET, following redirects; the caller reads the returned response stream. */
+async function request(url, token, options = {}, redirects = MAX_REDIRECTS) {
+  if (token?.cancelled) throw new Error('cancelled');
+  const proxyUrl = await options.proxy(url);
+  if (token?.cancelled) throw new Error('cancelled');
+  const res = await openResponse(url, proxyUrl, token, options.timeoutMs);
+  const status = res.statusCode ?? 0;
+  if (status >= 300 && status < 400 && res.headers.location && redirects > 0) {
+    res.resume();
+    return request(new URL(res.headers.location, url).href, token, options, redirects - 1);
+  }
+  if (status !== 200) {
+    res.resume();
+    throw new Error(`${url} -> HTTP ${status}`);
+  }
+  return res;
+}
+
+async function requestText(url, token, options) {
+  const res = await request(url, token, options);
+  res.setTimeout(BODY_IDLE_MS, () => res.destroy(new Error(`${url} timed out`)));
+  token?.onCancel(() => res.destroy(new Error('cancelled')));
   const chunks = [];
   for await (const chunk of res) chunks.push(chunk);
   return Buffer.concat(chunks).toString('utf8');
 }
 
-async function requestJson(url, token) {
-  return JSON.parse(await requestText(url, token));
+async function requestJson(url, token, options) {
+  return JSON.parse(await requestText(url, token, options));
 }
 
-/** Streams `url` into `file.partial` while hashing it; a cancelled or failed transfer leaves nothing behind. */
-async function downloadTo(url, file, token, algorithm = 'sha512') {
+/** Removes leftover files in the pending directory, keeping only the installer named keep. */
+function prunePending(dir, keep = null) {
+  let entries;
+  try { entries = readdirSync(dir); } catch { return; }
+  for (const entry of entries) {
+    if (entry === keep) continue;
+    try { rmSync(join(dir, entry), { recursive: true, force: true }); } catch { /* best effort */ }
+  }
+}
+
+/** Streams url into file.partial while hashing it; a cancelled or failed transfer leaves nothing behind. */
+async function downloadTo(url, file, token, algorithm = 'sha512', options = {}) {
   const partial = `${file}.partial`;
   rmSync(partial, { force: true });
   const hash = createHash(algorithm);
-  const res = await request(url, token);
+  const res = await request(url, token, options);
   const out = createWriteStream(partial);
   let size = 0;
+  let failed = false;
   try {
     await new Promise((resolve, reject) => {
       res.on('data', (chunk) => {
@@ -154,34 +265,34 @@ async function downloadTo(url, file, token, algorithm = 'sha512') {
       res.on('end', resolve);
       res.on('error', reject);
       out.on('error', reject);
-      res.setTimeout(60_000, () => res.destroy(new Error('the download stalled')));
+      res.setTimeout(BODY_IDLE_MS, () => res.destroy(new Error('the download stalled')));
       token?.onCancel(() => { res.destroy(new Error('cancelled')); reject(new Error('cancelled')); });
     });
+  } catch (error) {
+    failed = true;
+    throw error;
   } finally {
     await new Promise((done) => out.end(done));
+    if (failed) rmSync(partial, { force: true });
   }
   if (token?.cancelled) { rmSync(partial, { force: true }); throw new Error('cancelled'); }
   return { file: partial, size, digest: algorithm === 'sha256' ? hash.digest('hex') : hash.digest('base64'), algorithm };
 }
 
 /**
- * The updater object `manageUpdates` drives. `log` writes one line to `updater.log`; `spawn` is
- * `child_process.spawn`, injected so a test can read the install command instead of running it.
- *
- * @param {{ owner: string, repo: string, currentVersion: string, cacheDir: string, installDir: string,
- *   log?: (level: string, message: string) => void, spawn: typeof import('node:child_process').spawn,
- *   releaseApi?: string }} options
- * @returns {{ checkForUpdates: () => Promise<object>, downloadUpdate: (token?: object) => Promise<string[]>,
- *   quitAndInstall: (silent: boolean, runAfter?: boolean) => void }}
+ * The updater object manageUpdates drives. log writes one line to updater.log; spawn is
+ * child_process.spawn, injected so a test can read the install command instead of running it.
+ * proxy resolves a URL to an HTTP proxy URL or null; it defaults to the environment variables.
  */
 function createNodeUpdater(options) {
   const {
     owner, repo, currentVersion, cacheDir, installDir,
-    log = () => {}, spawn, arch = process.arch,
+    log = () => {}, spawn, arch = process.arch, proxy = envProxy, requestTimeoutMs = REQUEST_TIMEOUT_MS,
     releaseApi = `https://api.github.com/repos/${owner}/${repo}/releases/latest`,
   } = options;
   let lastCheck = null;
   let ready = null;
+  const reqOptions = { proxy, timeoutMs: requestTimeoutMs };
 
   /** What the download is checked against: the asset's sha256 from the API, or the processor's channel file. */
   const verification = async (assets, installer) => {
@@ -190,14 +301,14 @@ function createNodeUpdater(options) {
     const file = channelName(arch);
     const channelAsset = assets.find((asset) => asset.name === file);
     if (!channelAsset) throw new Error(`the release states no digest for its installer (${file})`);
-    const channel = channelInfo(await requestText(channelAsset.browser_download_url, null));
+    const channel = channelInfo(await requestText(channelAsset.browser_download_url, null, reqOptions));
     return { algorithm: 'sha512', expected: channel.sha512 };
   };
 
   const checkForUpdates = async () => {
     log('info', `checking for update as ${currentVersion}`);
     try {
-      const release = await requestJson(releaseApi, null);
+      const release = await requestJson(releaseApi, null, reqOptions);
       const version = String(release.tag_name ?? '').replace(/^v/, '');
       if (!version) throw new Error('the latest release has no tag');
       const assets = Array.isArray(release.assets) ? release.assets : [];
@@ -206,6 +317,8 @@ function createNodeUpdater(options) {
       log('info', `latest release ${version}, ${installer.name} ${installer.size} bytes`);
       if (!isNewer(version, currentVersion)) {
         lastCheck = null;
+        // up to date: any installer left in the cache is for an older version
+        prunePending(join(cacheDir, 'pending'));
         return { isUpdateAvailable: false, updateInfo: { version: currentVersion } };
       }
       const check = await verification(assets, installer);
@@ -228,10 +341,12 @@ function createNodeUpdater(options) {
     const pendingDir = join(cacheDir, 'pending');
     mkdirSync(pendingDir, { recursive: true });
     const file = join(pendingDir, name);
+    // drop installers of earlier versions and any leftover partial files before writing the new one
+    prunePending(pendingDir, name);
     log('info', `downloading ${version} from ${url}`);
     let got;
     try {
-      got = await downloadTo(url, file, token, algorithm);
+      got = await downloadTo(url, file, token, algorithm, reqOptions);
     } catch (error) {
       log('error', `download failed: ${error instanceof Error ? error.message : error}`);
       throw error;
@@ -242,7 +357,7 @@ function createNodeUpdater(options) {
     }
     if (got.digest !== expected) {
       rmSync(got.file, { force: true });
-      throw new Error(`downloaded file does not match the release sha`);
+      throw new Error('downloaded file does not match the release sha');
     }
     renameSync(got.file, file);
     ready = { file, version };
@@ -252,7 +367,7 @@ function createNodeUpdater(options) {
 
   const quitAndInstall = (silent, runAfter) => {
     if (!ready) return;
-    // no `--updated`: this setup aborts (exit 2) when the flag is passed; `/S` plus `--force-run` installs
+    // no --updated: this setup aborts (exit 2) when the flag is passed; /S plus --force-run installs
     // silently into the running program's directory and starts it again.
     const args = [...(silent ? ['/S'] : []), ...(runAfter ? ['--force-run'] : []), `/D=${installDir}`];
     log('info', `installing ${ready.version}: ${ready.file} ${args.join(' ')}`);
@@ -263,4 +378,4 @@ function createNodeUpdater(options) {
   return { autoDownload: false, autoInstallOnAppQuit: false, checkForUpdates, downloadUpdate, quitAndInstall };
 }
 
-module.exports = { createNodeUpdater, channelInfo, channelName, installerFor, isNewer, releaseSource, cancellationToken };
+module.exports = { createNodeUpdater, channelInfo, channelName, installerFor, isNewer, releaseSource, cancellationToken, envProxy };

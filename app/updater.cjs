@@ -20,7 +20,8 @@
  */
 const { createWriteStream, existsSync, mkdirSync, writeFileSync } = require('node:fs');
 const { dirname, join } = require('node:path');
-const { createNodeUpdater, releaseSource } = require('./node-updater.cjs');
+const { createNodeUpdater, envProxy, releaseSource } = require('./node-updater.cjs');
+const { lookupProxy } = require('./core-env.cjs');
 const { readTextFile } = require('./read-text.cjs');
 
 const RELEASES_URL = 'https://github.com/Amyias/Coopanion-research-change/releases/latest';
@@ -67,6 +68,14 @@ function startUpdater({ logDir, tell, enabled, autostart }) {
       installDir: dirname(process.execPath),
       log: (level, message) => line(level)(message),
       spawn: require('node:child_process').spawn,
+      // proxy variables win; otherwise the system proxy the app process resolves per URL (PAC included)
+      proxy: async (url) => {
+        const own = envProxy(url);
+        if (own) return own;
+        const { session } = require('electron');
+        const { proxy } = await lookupProxy(url, (target) => session.defaultSession.resolveProxy(target));
+        return proxy;
+      },
     }), { tell, enabled });
   }
 
