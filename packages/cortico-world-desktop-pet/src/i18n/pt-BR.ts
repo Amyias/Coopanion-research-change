@@ -174,6 +174,14 @@ const ptBR: Translation<PetText> = {
     failed: (why: string) => `Não foi possível excluir: ${why}`,
   },
 
+  naturalVoice: {
+    sample: (name: string) => `Oi, eu sou ${name}. É assim que vou falar daqui em diante.`,
+    notShown: "Coo não está na área de trabalho. Faça-o aparecer e tente de novo.",
+    noKey: "Não há chave da DeepSeek no seu serviço de chat, ou Chave da DeepSeek compartilhada está desligada. Por enquanto são usadas sílabas.",
+    language: "As vozes da DeepSeek ainda não falam o idioma atual do app. Por enquanto são usadas sílabas.",
+    refused: (why: string) => `A DeepSeek recusou a solicitação (${why}). Verifique a chave e o saldo. Por enquanto são usadas sílabas.`,
+    failed: (why: string) => `Não foi possível obter a voz: ${why}`,
+  },
   consent: {
     question: (items: string[]) => `Posso ${items.join(', ')}?`,
     choices: ['Pode', 'Pode sempre', 'Não, obrigado'] as [yes: string, always: string, no: string],
@@ -280,6 +288,7 @@ const ptBR: Translation<PetText> = {
     snoreSeconds: { title: 'Duração do ronco', suffix: 's', description: 'Em cada soneca o pet para de roncar depois desse tempo; os z continuam flutuando. 0 = roncar até acordar.' },
     panByPosition: { title: 'Panorama pela posição', description: 'Os sons pendem para o lado onde o Coo está; desligado, tocam no centro.' },
     speech: { title: 'Voz', description: 'Diz uma sílaba a cada caractere que aparece num balão, no lugar do balbucio de Fala; fica muda enquanto os sons de Fala estão desligados.' },
+    speechVoice: { title: "Tipo de voz", description: "syllables diz sílabas curtas, de graça. stella é uma voz feminina da DeepSeek que lê o próprio texto em chinês, inglês, japonês e coreano; é cobrada por caractere e usa a chave da DeepSeek do chat. Quando ela não consegue ler, as sílabas assumem." },
     speechPitch: { title: 'Tom da voz', description: (a: number, b: number, c: number) => `low, mid e high são ${a}, ${b} e ${c} Hz; custom usa o tom personalizado.` },
     speechPitchHz: { title: 'Tom personalizado' },
     speechSpeed: { title: 'Velocidade da voz', description: (a: number, b: number, c: number) => `Sílabas por segundo no máximo: low, mid e high são ${a}, ${b} e ${c}; custom usa a velocidade personalizada. Mais lenta que o texto, a voz termina depois dele.` },

@@ -174,6 +174,14 @@ const zhHant: Translation<PetText> = {
     failed: (why: string) => `無法刪除：${why}`,
   },
 
+  naturalVoice: {
+    sample: (name: string) => `你好，我是${name}，以後我就用這個聲音說話。`,
+    notShown: "Coo 不在桌面上，先讓它出來再試聽。",
+    noKey: "沒有找到聊天服務的 DeepSeek Key，或「共用 DeepSeek Key」已關掉。現在念短音節。",
+    language: "DeepSeek 的聲音還不會說目前的應用程式語言。現在念短音節。",
+    refused: (why: string) => `DeepSeek 拒絕了請求（${why}），請檢查 Key 和餘額。現在念短音節。`,
+    failed: (why: string) => `沒能取得語音：${why}`,
+  },
   consent: {
     question: (items: string[]) => `我想${items.join('、')}，可以嗎？`,
     choices: ['可以', '以後都可以', '不用了'] as [yes: string, always: string, no: string],
@@ -280,6 +288,7 @@ const zhHant: Translation<PetText> = {
     snoreSeconds: { title: '打呼時長', suffix: '秒', description: '每次睡著後打呼這麼久就安靜下來，Z 照樣飄；0 = 一直打到醒來。' },
     panByPosition: { title: '依位置分配左右聲道', description: '聲音偏向 Coo 所在的一側，關閉後置中播放。' },
     speech: { title: '說話聲', description: '開啟後氣泡逐字冒出時念出音節，代替「說話」類的嘰咕聲；「說話」類關掉時也不出聲。' },
+    speechVoice: { title: "聲音", description: "syllables 念短音節，免費；stella 是 DeepSeek 的女聲「海星」，讀出原文，按字數收費，使用聊天的 DeepSeek Key，會說中文、英語、日語和韓語。沒能讀出時改念短音節。" },
     speechPitch: { title: '說話聲音高', description: (a: number, b: number, c: number) => `low、mid、high 依次為 ${a}、${b}、${c} Hz；custom 用自訂音高。` },
     speechPitchHz: { title: '自訂音高' },
     speechSpeed: { title: '說話聲語速', description: (a: number, b: number, c: number) => `每秒最多念幾個音節：low、mid、high 依次為 ${a}、${b}、${c}；custom 用自訂語速。比文字慢時，聲音在文字打完後才念完。` },

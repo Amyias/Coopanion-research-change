@@ -20,7 +20,7 @@ const pages = [];
 afterEach(() => { for (const p of pages.splice(0)) p.close(); });
 
 /** Run the actual page with a quiet socket and body; the test advances the page's frame clock. */
-function page({ host = false, hash = '', speech = {}, sfx = {}, fetchLooks = async () => [], sameLook = (a, b) => a === b } = {}) {
+function page({ host = false, hash = '', speech = {}, sfx = {}, mic = () => {}, fetchLooks = async () => [], sameLook = (a, b) => a === b } = {}) {
   const dom = new JSDOM(html, { url: `http://127.0.0.1/pet${hash}`, runScripts: 'outside-only' });
   const win = dom.window;
   pages.push(win);
@@ -46,13 +46,13 @@ function page({ host = false, hash = '', speech = {}, sfx = {}, fetchLooks = asy
     applyTheme: (theme) => { win.document.documentElement.dataset.theme = theme; }, balancedWidth, clamp, CONTROL_GAP, f, fitsRight, holdControls, ICONS, layBeside, previewFit, shrinkToBox, tailAt, tailLine, linked: (text, n) => linked(text, n, win.document),
     COO_CSS, mini, normalizeSkin, skinCss,
     createSfx: () => ({ unlock() {}, pop() {}, alert() {}, babble() {}, blub() {}, configure() {}, set() {}, setPan() {}, listenStart() {}, listenEnd() {}, select() {}, tick() {}, ...sfx }),
-    createSpeech: () => ({ configure() {}, begin() {}, reveal() { return false; }, stop() {}, active: false, ...speech }),
+    createSpeech: () => ({ configure() {}, begin() {}, reveal() { return false; }, pace: () => null, stop() {}, active: false, sounding: false, ...speech }),
     textSteps: () => 1,
     loadBody: async () => body, body,
     t, language: () => 'zh', useLanguage: async () => {}, carouselHtml, clampIndex, lightboxHtml,
     // the tab's stage (stage.js) is decoration the activity bubble does not depend on
     lightWall() {}, dressFloor() {}, modeButton: () => ({ show() {} }), glowColor: () => null, setGlow() {}, bindAppearance() {}, announcePainted() {},
-    createMic: () => ({ start() {}, stop() {} }),
+    createMic: (opts) => { mic(opts); return { start() {}, stop() {} }; },
     // the test advances the page's clock itself (`step`)
     runFrames() {},
     fetchLooks, lookAvailable: () => true, lookPicture: () => '', sameLook,
@@ -208,6 +208,33 @@ describe('hovering a timed bubble', () => {
     p.cursor.at = { x: 30, y: 20 };
     advance(p, 80);
     expect(p.bubble.hidden).toBe(true);
+  });
+});
+
+describe('a natural voice reading a bubble', () => {
+  it('writes the text out as far as it was heard, and goes on to the next bubble soon after its end', () => {
+    let heard = 0;
+    const begun = [];
+    const p = page({ speech: { begin: (text, after) => { begun.push([text, after]); heard = 0; }, pace: () => heard } });
+    p.onOrder({ t: 'say', id: 's', beats: [{ text: '一二三四' }, { text: '五六' }] });
+    const typed = () => p.bubble.querySelector('.b-text').textContent;
+    p.step(.01); p.step(5);
+    expect(typed()).toBe('');
+    heard = 2; p.step(.02);
+    expect(typed()).toBe('一二');
+    heard = 4; p.step(.02); p.step(.6); p.step(.02);
+    expect(begun).toEqual([['一二三四', '五六'], ['五六', undefined]]);
+  });
+
+  it('sends silence to the World while the microphone would hear it', async () => {
+    let send;
+    const speech = { sounding: true };
+    const p = page({ mic: (opts) => { send = opts.sendAudio; }, speech });
+    const sent = [];
+    await expect.poll(() => p.sockets.length).toBe(1);
+    p.sockets[0].send = (data) => sent.push(new Uint8Array(data));
+    send(new Uint8Array([1, 2]).buffer);
+    expect(sent.map((a) => [...a])).toEqual([[0, 0]]);
   });
 });
 

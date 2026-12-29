@@ -180,6 +180,14 @@ const ru: Translation<PetText> = {
     failed: (why: string) => `Не удалось удалить: ${why}`,
   },
 
+  naturalVoice: {
+    sample: (name: string) => `Привет, я ${name}. Теперь я буду говорить этим голосом.`,
+    notShown: "Coo нет на рабочем столе. Сначала вызовите его, затем попробуйте снова.",
+    noKey: "В сервисе чата не найден ключ DeepSeek, или «Общий ключ DeepSeek» выключен. Пока звучат слоги.",
+    language: "Голоса DeepSeek пока не говорят на текущем языке приложения. Пока звучат слоги.",
+    refused: (why: string) => `DeepSeek отклонил запрос (${why}). Проверьте ключ и баланс. Пока звучат слоги.`,
+    failed: (why: string) => `Не удалось получить голос: ${why}`,
+  },
   consent: {
     question: (items: string[]) => `Можно мне ${items.join(', ')}?`,
     choices: ['Можно', 'Можно всегда', 'Не надо'] as [yes: string, always: string, no: string],
@@ -286,6 +294,7 @@ const ru: Translation<PetText> = {
     snoreSeconds: { title: 'Длительность храпа', suffix: 'с', description: 'Каждый раз во сне питомец замолкает, прохрапев столько; z продолжают плыть. 0 = храпеть до пробуждения.' },
     panByPosition: { title: 'Панорама по положению', description: 'Звуки смещаются в сторону, где стоит Coo; если выключить, звучат по центру.' },
     speech: { title: 'Голос', description: 'Произносит слог на каждый символ, появляющийся в пузыре, вместо бормотания «Речи»; молчит, пока звуки «Речи» выключены.' },
+    speechVoice: { title: "Кто читает", description: "syllables — короткие слоги, бесплатно. stella — женский голос DeepSeek, который читает сам текст на китайском, английском, японском и корейском; оплачивается по числу символов и использует ключ DeepSeek из чата. Если он не может прочитать, звучат слоги." },
     speechPitch: { title: 'Высота голоса', description: (a: number, b: number, c: number) => `low, mid и high — ${a}, ${b} и ${c} Гц; custom берёт свою высоту.` },
     speechPitchHz: { title: 'Своя высота' },
     speechSpeed: { title: 'Темп голоса', description: (a: number, b: number, c: number) => `Не больше стольких слогов в секунду: low, mid и high — ${a}, ${b} и ${c}; custom берёт свой темп. Если голос медленнее текста, он заканчивает после него.` },

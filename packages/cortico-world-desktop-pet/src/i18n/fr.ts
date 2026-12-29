@@ -174,6 +174,14 @@ const fr: Translation<PetText> = {
     failed: (why: string) => `Suppression impossible : ${why}`,
   },
 
+  naturalVoice: {
+    sample: (name: string) => `Bonjour, je m'appelle ${name}. Voici ma nouvelle voix.`,
+    notShown: "Coo n'est pas sur le bureau. Faites-le apparaître, puis réessayez.",
+    noKey: "Aucune clé DeepSeek dans votre service de chat, ou Clé DeepSeek partagée est désactivée. Les syllabes sont utilisées pour l'instant.",
+    language: "Les voix de DeepSeek ne parlent pas encore la langue de l'application. Les syllabes sont utilisées pour l'instant.",
+    refused: (why: string) => `DeepSeek a refusé la demande (${why}). Vérifiez la clé et le solde. Les syllabes sont utilisées pour l'instant.`,
+    failed: (why: string) => `Impossible d'obtenir la voix : ${why}`,
+  },
   consent: {
     question: (items: string[]) => `Je peux ${items.join(', ')} ?`,
     choices: ['Oui', 'Oui, toujours', 'Non merci'] as [yes: string, always: string, no: string],
@@ -280,6 +288,7 @@ const fr: Translation<PetText> = {
     snoreSeconds: { title: 'Durée des ronflements', suffix: 's', description: "À chaque sommeil, le compagnon se tait après avoir ronflé ce temps ; les z continuent de flotter. 0 = ronfler jusqu'au réveil." },
     panByPosition: { title: 'Répartir selon la position', description: 'Les sons penchent du côté où se trouve Coo ; désactivé, ils sont joués au centre.' },
     speech: { title: 'Voix', description: 'Prononce une syllabe à chaque caractère qui apparaît dans une bulle, à la place du babil de Parole ; muette quand les sons Parole sont coupés.' },
+    speechVoice: { title: "Timbre", description: "syllables lit de courtes syllabes, gratuitement. stella est une voix féminine de DeepSeek qui lit le texte même en chinois, anglais, japonais et coréen ; elle est facturée au caractère et utilise la clé DeepSeek du chat. Les syllabes prennent le relais quand elle ne peut pas lire." },
     speechPitch: { title: 'Hauteur de la voix', description: (a: number, b: number, c: number) => `low, mid et high valent ${a}, ${b} et ${c} Hz ; custom utilise la hauteur personnalisée.` },
     speechPitchHz: { title: 'Hauteur personnalisée' },
     speechSpeed: { title: 'Débit de la voix', description: (a: number, b: number, c: number) => `Syllabes par seconde au plus : low, mid et high valent ${a}, ${b} et ${c} ; custom utilise le débit personnalisé. Plus lente que le texte, la voix finit après lui.` },

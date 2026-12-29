@@ -198,6 +198,14 @@ const en: PetText = {
   },
 
   /** The bubble in which the pet asks the person's consent to a change of settings: the question, its three buttons, and how each change is said */
+  naturalVoice: {
+    sample: (name: string) => `Hello, I'm ${name}. This is how I'll sound from now on.`,
+    notShown: "Coo is not on the desktop. Bring it out first, then try again.",
+    noKey: "No DeepSeek key was found in your chat service, or Shared DeepSeek key is off. Syllables are used for now.",
+    language: "DeepSeek voices do not speak the current app language yet. Syllables are used for now.",
+    refused: (why: string) => `DeepSeek refused the request (${why}). Check the key and the balance. Syllables are used for now.`,
+    failed: (why: string) => `Could not get the voice: ${why}`,
+  },
   consent: {
     question: (items: string[]) => `Can I ${items.join(', ')}?`,
     /** OK / Always OK (these items are not asked about again) / No thanks */
@@ -310,6 +318,7 @@ const en: PetText = {
     snoreSeconds: { title: 'Snore length', suffix: 's', description: "In each sleep the pet goes quiet after snoring this long; the z's keep floating. 0 = snore until waking." },
     panByPosition: { title: 'Pan by position', description: 'Sounds lean toward the side Coo stands on; off, they play centered.' },
     speech: { title: 'Speech', description: 'Reads out a syllable as each character appears in a bubble, in place of the Talking babble; silent while Talking sounds are off.' },
+    speechVoice: { title: "Voice", description: "syllables reads short syllables, free of charge. stella is a female DeepSeek voice that reads the actual text in Chinese, English, Japanese and Korean; it is charged by the character and uses the chat DeepSeek key. Syllables take over whenever it cannot read." },
     speechPitch: { title: 'Speech pitch', description: (a: number, b: number, c: number) => `low, mid and high are ${a}, ${b} and ${c} Hz; custom uses the custom pitch.` },
     speechPitchHz: { title: 'Custom pitch' },
     speechSpeed: { title: 'Speech speed', description: (a: number, b: number, c: number) => `Most syllables a second: low, mid and high are ${a}, ${b} and ${c}; custom uses the custom speed. Slower than the text, the voice ends after the text has finished.` },

@@ -174,6 +174,14 @@ const it: Translation<PetText> = {
     failed: (why: string) => `Eliminazione non riuscita: ${why}`,
   },
 
+  naturalVoice: {
+    sample: (name: string) => `Ciao, sono ${name}. D'ora in poi parlerò così.`,
+    notShown: "Coo non è sul desktop. Fallo uscire e riprova.",
+    noKey: "Nel tuo servizio di chat non c’è una chiave DeepSeek, oppure Chiave DeepSeek condivisa è disattivata. Per ora si usano le sillabe.",
+    language: "Le voci di DeepSeek non parlano ancora la lingua attuale dell’app. Per ora si usano le sillabe.",
+    refused: (why: string) => `DeepSeek ha rifiutato la richiesta (${why}). Controlla la chiave e il saldo. Per ora si usano le sillabe.`,
+    failed: (why: string) => `Impossibile ottenere la voce: ${why}`,
+  },
   consent: {
     question: (items: string[]) => `Posso ${items.join(', ')}?`,
     choices: ['Sì', 'Sì, sempre', 'No, grazie'] as [yes: string, always: string, no: string],
@@ -280,6 +288,7 @@ const it: Translation<PetText> = {
     snoreSeconds: { title: 'Durata del russare', suffix: 's', description: "In ogni sonno l'animaletto smette di russare dopo questo tempo; le z continuano a fluttuare. 0 = russa fino al risveglio." },
     panByPosition: { title: 'Bilanciamento in base alla posizione', description: 'I suoni pendono verso il lato in cui si trova Coo; disattivato, suonano al centro.' },
     speech: { title: 'Voce', description: 'Pronuncia una sillaba per ogni carattere che appare in un fumetto, al posto del borbottio di Parlare; tace mentre i suoni Parlare sono spenti.' },
+    speechVoice: { title: "Tipo di voce", description: "syllables pronuncia brevi sillabe, gratis. stella è una voce femminile di DeepSeek che legge il testo vero e proprio in cinese, inglese, giapponese e coreano; si paga a carattere e usa la chiave DeepSeek della chat. Quando non può leggere, subentrano le sillabe." },
     speechPitch: { title: 'Altezza della voce', description: (a: number, b: number, c: number) => `low, mid e high sono ${a}, ${b} e ${c} Hz; custom usa l'altezza personalizzata.` },
     speechPitchHz: { title: 'Altezza personalizzata' },
     speechSpeed: { title: 'Velocità della voce', description: (a: number, b: number, c: number) => `Sillabe al secondo al massimo: low, mid e high sono ${a}, ${b} e ${c}; custom usa la velocità personalizzata. Più lenta del testo, la voce finisce dopo di esso.` },

@@ -676,6 +676,8 @@ const PAUSE = /[,.!?;:…，。！？；：、]/, SILENT = /[\s,.!?;:…，。�
 
 /** Lines queued ahead of a World's confirmation type at RUSH times the speed without voice or babble, and stay RUSH_HOLD seconds a beat. */
 const RUSH = 6, RUSH_HOLD = 1;
+/** Seconds between two bubbles of a line a natural voice reads: the person has heard the first one through. */
+const VOICED_HOLD = .5;
 function rushLines() {
   for (const q of [item, ...queue]) {
     if (q?.kind !== 'say' || q.rush) continue;
@@ -911,7 +913,7 @@ function stepDialog(dt) {
       const b = it.beats[it.i];
       let lead = 0;
       for (const a of b.actions || []) { acts.push(a); lead = .45; }
-      it.shown = 0; it.acc = 0; it.fired = 0; it.startAt = T + lead;
+      it.shown = 0; it.acc = 0; it.fired = 0; it.spoken = undefined; it.startAt = T + lead;
       if (b.text || it.images.length) {
         it.imageIndex = clampIndex(it.imageIndex ?? 0, it.images.length);
         openBubble('say', `<p class="b-text"></p>` + (it.images.length ? carouselHtml(it.images, it.imageIndex, t) : ''));
@@ -928,7 +930,7 @@ function stepDialog(dt) {
       const last = it.i === it.beats.length - 1;
       // the lines this answers fade a moment after its last line is written out (stepLines)
       if (last) it.writtenAt ??= T;
-      const auto = (last ? 1.6 + b.text.length * .07 : .9 + b.text.length * .03) / prefs.bubbleSpeed;
+      const auto = it.voiced && !last ? VOICED_HOLD : (last ? 1.6 + b.text.length * .07 : .9 + b.text.length * .03) / prefs.bubbleSpeed;
       it.holdUntil = T + (it.rush ? RUSH_HOLD : prefs.sayBubbleHoldSec || auto);
       it.extraHold = Math.max(0, prefs.sayBubbleHoldSec - auto);
     }
@@ -953,17 +955,22 @@ function typeText(it, text, dt, anchors) {
   const p = bubble.querySelector('.b-text');
   if (!p || it.shown >= text.length) return;
   if (talkKeyDown) it.hushed = true;
-  if (it.spoken !== text && !it.rush && !it.hushed) { it.spoken = text; speech.begin(text); }
+  if (it.spoken !== text && !it.rush && !it.hushed) { it.spoken = text; speech.begin(text, it.beats?.[it.i + 1]?.text); }
+  const fire = () => { while (it.fired < anchors.length && anchors[it.fired].at <= it.shown) acts.push(...anchors[it.fired++].actions); };
+  // a natural voice sets the pace: the text is written out as it is heard
+  const heard = it.rush || it.hushed ? null : speech.pace();
+  it.voiced = heard !== null;
+  while (it.voiced && it.shown < heard) { if (!SILENT.test(text[it.shown++])) body?.talk(); fire(); }
   // with speech, each pause mark waits its own time, letters type faster, and the voice makes the sound;
   // estimateSeconds in src/script.ts mirrors these steps, this rate and the holds in stepDialog
   const spoken = speech.active && !it.hushed;
-  it.acc += dt * 20 * prefs.bubbleSpeed * (it.rush ? RUSH : 1);
+  if (!it.voiced) it.acc += dt * 20 * prefs.bubbleSpeed * (it.rush ? RUSH : 1);
   while (it.acc >= 1 && it.shown < text.length) {
     const ch = text[it.shown++];
     it.acc -= spoken ? textSteps(ch) : PAUSE.test(ch) ? 5 : 1;
     if (spoken) speech.reveal(it.shown - 1);
     else if (!SILENT.test(ch) && !it.rush && !it.hushed) { sfx.babble(ch); body?.talk(); }
-    while (it.fired < anchors.length && anchors[it.fired].at <= it.shown) acts.push(...anchors[it.fired++].actions);
+    fire();
   }
   if (it.marks?.length) p.innerHTML = marked(text, it.shown, it.marks);
   else p.replaceChildren(linked(text, it.shown));
@@ -1832,7 +1839,7 @@ function stepStatus() {
 }
 
 /* ---------- microphone: open while `prefs.mic`, which the World turns on and off with a held talk key in hold mode ---------- */
-const { start: startMic, stop: stopMic } = createMic({ prefs, send, sendAudio: (data) => { if (ws && ws.readyState === 1) ws.send(data); } });
+const { start: startMic, stop: stopMic } = createMic({ prefs, send, sendAudio: (data) => { if (ws && ws.readyState === 1) ws.send(speech.sounding ? new ArrayBuffer(data.byteLength) : data); } });
 
 /* ---------- actions: the menu's lower zone and the hover buttons draw from one list ---------- */
 const ROAM_ORDER = ['off', 'calm', 'free'];

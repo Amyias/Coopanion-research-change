@@ -38,6 +38,7 @@ import {
 } from './config.ts';
 import { capFor, cutChars, petText, type PetText } from './i18n/index.ts';
 import { SpeechText, speechTextSteps } from './speech/index.ts';
+import { DeepSeekVoice, VoiceError, speaksLanguage, voiceCharSeconds, type NaturalVoice } from './speech/deepseek-voice.ts';
 import { PetServer, type PageMessage } from './server.ts';
 import { StatusTracker, type DescribeTool } from './status.ts';
 import { WindowHost, resolveHostCommand } from './window-host.ts';
@@ -116,6 +117,10 @@ const SAY_IMAGE_TTL_MS = 10 * 60_000;
 const IMAGE_MIMES = new Set(['image/jpeg', 'image/png', 'image/webp', 'image/gif']);
 /** How often config edits from the console reach the pages: short enough that the size slider moves the pet with it. */
 const PREFS_SYNC_MS = 150;
+/** How old the key read for the natural voice's state may be. */
+const VOICE_KEY_MS = 2000;
+/** How long the settings page's try waits for the natural voice. */
+const VOICE_TRY_MS = 15_000;
 /** Talk-key polling interval: well under the shortest key tap. */
 const HOTKEY_POLL_MS = 30;
 /**
@@ -286,6 +291,10 @@ export interface DesktopPetWorldOptions {
   replyLanguage?: () => string | null;
   /** Called with each answer to computer use's question, asked in the pet's bubble. */
   onCuaAnswer?: (answer: Answer) => void;
+  /** The key DeepSeek's paid tool APIs (the natural voice) are called with, read at each use; empty when there is none. */
+  deepseekKey?: () => string;
+  /** Where those APIs are; tests pass a local one. */
+  deepseekTools?: string;
   /** What the embedding app lends for its notices to the bot and the bot's alarms (`notice.ts`); without it the World has neither. */
   app?: PetAppAssembly;
 }
@@ -418,6 +427,10 @@ export class DesktopPetWorld implements World {
   private readonly server: PetServer;
   /** The syllables of the pet page's speech; its dictionaries load the first time a text needs them. */
   private readonly speechText = new SpeechText(SPEECH_DATA, join(WEB_DIR, 'speech', 'zh.json'));
+  /** The natural voice that can take the syllables' place. */
+  private readonly naturalVoice: DeepSeekVoice;
+  /** The key read for the settings sent to the pages, which are compared every PREFS_SYNC_MS. */
+  private voiceKey = { value: '', readAt: -Infinity };
   private windowHost: WindowHost | null = null;
   /** The tray's "click through": every click passes through the pet window. Not saved: it lasts until the Core stops. */
   private clickThrough = false;
@@ -562,6 +575,7 @@ export class DesktopPetWorld implements World {
     this.segmenter = new Segmenter(this.segmentConfig(), FRAME_MS);
     this.segmenter.setSink(this.sink);
     this.store = new RuntimeStore({ runtimesRoot: opts.runtimesRoot, modelsDir: opts.modelsDir, fetchImpl: opts.fetchImpl, funasrModel: opts.funasrModel, whisperModel: opts.whisperModel, text: () => this.ui });
+    this.naturalVoice = new DeepSeekVoice({ key: () => this.opts.deepseekKey?.() ?? '', baseUrl: this.opts.deepseekTools });
     this.server = new PetServer({
       port: () => this.cfg.port,
       webDir: WEB_DIR,
@@ -582,6 +596,11 @@ export class DesktopPetWorld implements World {
       text: () => this.ui,
       overlay: () => this.cfg.window.exportOverlay,
       speech: (text) => this.speechText.units(text, this.appLanguage),
+      voice: (text, signal) => {
+        const voice = this.voiceInForce();
+        if (!voice) throw new VoiceError('noKey');
+        return this.naturalVoice.open(voice, text, signal);
+      },
     });
   }
 
@@ -1029,6 +1048,54 @@ export class DesktopPetWorld implements World {
     };
   }
 
+  /* ---------- the natural voice ---------- */
+
+  /** The natural voice picked for the speech; null with the syllables picked. */
+  private voicePicked(): NaturalVoice | null {
+    const { voice } = this.cfg.speech;
+    return voice === undefined || voice === 'syllables' ? null : voice;
+  }
+
+  /** Why the picked voice cannot read now, in the app language; the syllables read meanwhile. */
+  private voiceProblem(): string | null {
+    const t = this.ui.naturalVoice;
+    if (!speaksLanguage(this.appLanguage)) return t.language;
+    const now = Date.now();
+    if (now - this.voiceKey.readAt > VOICE_KEY_MS) this.voiceKey = { value: this.opts.deepseekKey?.() ?? '', readAt: now };
+    if (!this.voiceKey.value) return t.noKey;
+    const refused = this.naturalVoice.refused(this.voiceKey.value);
+    return refused === null ? null : t.refused(refused);
+  }
+
+  /** The natural voice reading the bubbles; null while the syllables do. */
+  private voiceInForce(): NaturalVoice | null {
+    const voice = this.cfg.speech.enabled ? this.voicePicked() : null;
+    return voice && this.voiceProblem() === null ? voice : null;
+  }
+
+  /** Coo says a line in the picked voice; throws with the reason when the API does not read it. The page plays the clip kept here. */
+  private async tryVoice(): Promise<void> {
+    const t = this.ui.naturalVoice, voice = this.voicePicked();
+    if (!this.onDesktop) throw new Error(t.notShown);
+    this.voiceKey.readAt = -Infinity;
+    this.naturalVoice.forgetRefusal();
+    const problem = voice && this.voiceProblem();
+    if (problem) throw new Error(problem);
+    const text = t.sample(this.botName());
+    if (voice) {
+      try { for await (const _ of await this.naturalVoice.open(voice, text, AbortSignal.timeout(VOICE_TRY_MS))); }
+      catch (err) { throw new Error(err instanceof VoiceError && err.problem === 'refused' ? t.refused(err.message) : t.failed(err instanceof Error ? err.message : String(err))); }
+    }
+    this.server.sendPet({ t: 'say', id: nextId('s'), beats: [{ text, actions: [], anchors: [] }] });
+  }
+
+  /** Seconds a bubble's text takes to write out, as the pet page writes it. */
+  private typedSeconds(text: string): number {
+    const chars = [...text];
+    if (this.voiceInForce()) return chars.reduce((n, ch) => n + voiceCharSeconds(ch), 0);
+    return (this.cfg.speech.enabled ? chars.reduce((n, ch) => n + speechTextSteps(ch), 0) : text.length) / 20 / this.cfg.window.bubbleSpeed;
+  }
+
   /** The open question changed: pages let only the one still open be answered. */
   private setAsk(ask: PendingAsk | null): void {
     this.ask = ask;
@@ -1055,7 +1122,7 @@ export class DesktopPetWorld implements World {
       roam: this.quiet?.roam ?? this.cfg.roam,
       sound: this.quiet?.sound ?? this.cfg.sound,
       sounds: this.cfg.sounds,
-      speech: speechFor(this.cfg.speech),
+      speech: { ...speechFor(this.cfg.speech), voice: this.voiceInForce() },
       theme: this.cfg.theme,
       rememberPosition: this.cfg.rememberPosition,
       // read by the page from `init` only
@@ -2387,7 +2454,7 @@ export class DesktopPetWorld implements World {
     void this.record({ kind: 'say', beats: beats.map((b) => ({ text: b.text, ...moodOf(b.actions, this.vocab()) })) }, beats.map((b) => b.text).join(''), shown.blobs);
     if (!spoken) return { text: this.t.imagesShown(shown.blobs.length, this.chat.size > 0) };
     const now = Date.now();
-    const selfSec = estimateSeconds(beats, this.cfg.window.bubbleSpeed, this.cfg.speech.enabled ? speechTextSteps : undefined, this.cfg.window.sayBubbleHoldSec);
+    const selfSec = estimateSeconds(beats, this.cfg.window.bubbleSpeed, (text) => this.typedSeconds(text), this.cfg.window.sayBubbleHoldSec);
     this.sayEnds = this.sayEnds.filter((l) => l.at > now);
     const free = this.sayEnds.at(-1)?.at ?? now;
     const waitSec = (free - now) / 1000;
@@ -2736,6 +2803,8 @@ export class DesktopPetWorld implements World {
           await this.syncThroughPauseKey();
           return this.petState();
         }
+        // the Habits page's try of the speech: Coo says a line on the desktop
+        case 'tryVoice': await this.tryVoice(); return this.petState();
         case 'guide': {
           if (!this.opts.controls?.guide) throw new Error(this.ui.console.noGuide);
           this.opts.controls.guide();
@@ -2829,6 +2898,8 @@ export class DesktopPetWorld implements World {
       window: this.windowHost?.state() ?? null,
       electron: { ...this.store.electron.state(), supported: this.store.electron.supported },
       screen: this.screen,
+      /** Why the natural voice picked for the speech cannot read, in the app language. */
+      voiceProblem: this.voicePicked() ? this.voiceProblem() : null,
       /** The Habits page's two rows, legacy values read as they now mean. */
       wake: { wakeOn: this.cfg.touch.wakeOn, wakeKinds: this.cfg.touch.wakeKinds },
       selfAdjust: { mode: selfAdjustMode(this.cfg.selfAdjust), custom: this.selfCustom() },

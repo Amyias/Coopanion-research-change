@@ -174,6 +174,14 @@ const de: Translation<PetText> = {
     failed: (why: string) => `Löschen fehlgeschlagen: ${why}`,
   },
 
+  naturalVoice: {
+    sample: (name: string) => `Hallo, ich bin ${name}. So klinge ich ab jetzt.`,
+    notShown: "Coo ist nicht auf dem Desktop. Hol ihn zuerst hervor und versuche es dann erneut.",
+    noKey: "In deinem Chat-Dienst wurde kein DeepSeek-Schlüssel gefunden, oder Gemeinsamer DeepSeek-Schlüssel ist aus. Vorerst werden Silben gesprochen.",
+    language: "Die DeepSeek-Stimmen sprechen die aktuelle App-Sprache noch nicht. Vorerst werden Silben gesprochen.",
+    refused: (why: string) => `DeepSeek hat die Anfrage abgelehnt (${why}). Prüfe Schlüssel und Guthaben. Vorerst werden Silben gesprochen.`,
+    failed: (why: string) => `Die Stimme konnte nicht abgerufen werden: ${why}`,
+  },
   consent: {
     question: (items: string[]) => `Darf ich ${items.join(', ')}?`,
     choices: ['Ja', 'Ja, immer', 'Lieber nicht'] as [yes: string, always: string, no: string],
@@ -280,6 +288,7 @@ const de: Translation<PetText> = {
     snoreSeconds: { title: 'Schnarchdauer', suffix: 's', description: 'In jedem Schlaf wird das Haustier nach so langem Schnarchen still; die Zs schweben weiter. 0 = schnarchen bis zum Aufwachen.' },
     panByPosition: { title: 'Nach Position verteilen', description: 'Töne kommen von der Seite, auf der Coo steht; aus, werden sie mittig abgespielt.' },
     speech: { title: 'Stimme', description: 'Spricht für jedes Zeichen, das in einer Sprechblase erscheint, eine Silbe statt des Plapperns von Sprechen; stumm, solange Sprechen-Töne aus sind.' },
+    speechVoice: { title: "Sprecher", description: "syllables spricht kurze Silben, kostenlos. stella ist eine weibliche DeepSeek-Stimme, die den Text selbst auf Chinesisch, Englisch, Japanisch und Koreanisch vorliest; sie wird pro Zeichen berechnet und nutzt den DeepSeek-Schlüssel des Chats. Kann sie nicht vorlesen, übernehmen die Silben." },
     speechPitch: { title: 'Stimmhöhe', description: (a: number, b: number, c: number) => `low, mid und high sind ${a}, ${b} und ${c} Hz; custom nimmt die eigene Höhe.` },
     speechPitchHz: { title: 'Eigene Höhe' },
     speechSpeed: { title: 'Sprechtempo', description: (a: number, b: number, c: number) => `Höchstens so viele Silben pro Sekunde: low, mid und high sind ${a}, ${b} und ${c}; custom nimmt das eigene Tempo. Langsamer als der Text, endet die Stimme nach ihm.` },

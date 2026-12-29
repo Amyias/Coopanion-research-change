@@ -7,6 +7,8 @@
  * - `/dress`: the dressing page; changes go through `POST /api/skin` and `POST /api/prefs`, and the saved
  *   looks are read at `GET /api/looks` and written whole through `POST /api/looks`.
  * - `POST /api/speech` (`{ text }`): the syllables the pet page's speech plays for a bubble's text (src/speech).
+ * - `POST /api/voice` (`{ text }`): that text in the natural voice, 24 kHz 16-bit mono PCM as it is synthesized
+ *   (src/speech/deepseek-voice.ts); a connection that breaks off before the end means it did not come whole.
  * - `/api/figures`: the figure packs (src/packs.ts) the pages may load, Coo's first, each with whether it
  *   can be uninstalled (`removable`); `/packs/<id>/…`: an installed pack's files (a built-in one is under
  *   `/web/`). `/api/figures/status`: the installed packs that did not load and why, and whether packs can be
@@ -30,6 +32,8 @@
  */
 import { createServer, type IncomingMessage, type Server, type ServerResponse } from 'node:http';
 import { randomUUID } from 'node:crypto';
+import { Readable } from 'node:stream';
+import { pipeline } from 'node:stream/promises';
 import { existsSync } from 'node:fs';
 import { readFile } from 'node:fs/promises';
 import { basename, extname, join, normalize, sep } from 'node:path';
@@ -99,6 +103,8 @@ export interface PetServerOptions {
   overlay?(): boolean;
   /** The syllables `text` is spoken as; `POST /api/speech` answers 404 without it. */
   speech?(text: string): SpeechUnit[];
+  /** `text` in the natural voice, once it is certain to be read; `POST /api/voice` answers 502 with the reason it throws. */
+  voice?(text: string, signal: AbortSignal): Promise<AsyncIterable<Uint8Array>>;
 }
 
 export class PetServer {
@@ -376,6 +382,21 @@ export class PetServer {
       if (!this.opts.speech) { res.writeHead(404).end(); return; }
       if (typeof msg?.text !== 'string') return json(res, 400, { error: 'bad json' });
       return json(res, 200, { units: this.opts.speech(msg.text) });
+    }
+    if (req.method === 'POST' && path === '/api/voice') {
+      const msg = parse(await readBody(req) ?? '');
+      if (!this.opts.voice) { res.writeHead(404).end(); return; }
+      if (typeof msg?.text !== 'string') return json(res, 400, { error: 'bad json' });
+      // a page that stops listening (a dismissed bubble, the talk key) ends the synthesis too
+      const gone = new AbortController();
+      res.on('close', () => gone.abort());
+      let audio: AsyncIterable<Uint8Array>;
+      try { audio = await this.opts.voice(msg.text, gone.signal); }
+      catch (err) { return json(res, 502, { error: err instanceof Error ? err.message : String(err) }); }
+      res.writeHead(200, { 'content-type': 'audio/pcm', 'cache-control': 'no-store' });
+      // pipeline closes the connection when the audio breaks off
+      await pipeline(Readable.from(audio), res).catch(() => {});
+      return;
     }
     if (req.method === 'GET' && path === '/api/looks') return json(res, 200, this.opts.looks());
     if (req.method === 'POST' && path === '/api/looks') {

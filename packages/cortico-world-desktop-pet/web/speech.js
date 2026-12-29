@@ -12,7 +12,12 @@
  *
  * Within a phrase the pitch stays within about a semitone; a stressed syllable is a semitone higher, a Mandarin
  * one follows its tone a little, a question ends rising, an exclamation starts a semitone higher and louder.
+ *
+ * With a natural voice picked (voice.js), that voice reads the text and sets the bubble's pace (`pace`); the syllables
+ * take over a text it does not read.
  */
+import { createVoice } from './voice.js';
+
 const BANK = 'zh';
 /** Seconds the voice keeps silent after each pause mark; consecutive marks add up. */
 export const VOICE_GAP = {
@@ -65,15 +70,18 @@ export class VoiceClock {
 
 /**
  * `sfx` (sound.js) gives the audio output; `onUnit` runs as each unit starts; `base`: where the bank is;
- * `unitsOf(text)`: the units the World gives for `text`.
+ * `unitsOf(text)`: the units the World gives for `text`; `voice`: the natural voice.
  */
 export function createSpeech(sfx, {
   base = new URL('speech/', import.meta.url).href,
   onUnit = () => {},
+  voice = createVoice(sfx),
   unitsOf = (text) => fetch('/api/speech', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ text }) })
     .then((r) => (r.ok ? r.json() : Promise.reject(new Error(`HTTP ${r.status}`)))).then((d) => d.units),
 } = {}) {
   let on = false, hz = 400, ups = 13;
+  /** The text the natural voice reads, null while it reads none. */
+  let read = null;
   /** The bank once fetched: manifest and encoded audio; `buffer` once decoded. */
   let bank = null, fetching = null, decoding = null;
   /** The text being typed, its units by the index that starts them once the World answered, and reveals waiting for that. */
@@ -162,21 +170,37 @@ export function createSpeech(sfx, {
     }
   }
 
+  /** The syllables of `t` are asked for: while speech is on now, else at its first reveal. */
+  function beginUnits(t) {
+    if (t === text) return;
+    text = t; byAt = null; waiting = []; asked = false;
+    if (on) ask();
+  }
+
   return {
-    /** `enabled`; `pitchHz`: the voice's pitch; `unitsPerSecond`: most units started a second. */
-    configure({ enabled, pitchHz, unitsPerSecond } = {}) {
+    /** `enabled`; `pitchHz`: the voice's pitch; `unitsPerSecond`: most units started a second; `voice`: the natural voice, null for the syllables. */
+    configure({ enabled, pitchHz, unitsPerSecond, voice: natural } = {}) {
       if (typeof enabled === 'boolean') { on = enabled; if (on) void fetchBank(); else this.stop(); }
       if (typeof pitchHz === 'number' && pitchHz > 0) hz = pitchHz;
       if (typeof unitsPerSecond === 'number' && unitsPerSecond > 0) ups = unitsPerSecond;
+      if (natural !== undefined || !on) voice.configure(on && Boolean(natural));
     },
     /** Whether the bubble types with speech's pauses and leaves the sound to it. */
     get active() { return Boolean(ready()); },
-    /** The bubble starts typing `t`: while speech is on, its units are asked for now, else at its first reveal. */
-    begin(t) {
-      if (t === text) return;
-      text = t; byAt = null; waiting = []; asked = false;
-      if (on) ask();
+    /** The bubble starts typing `t`, with `after` as its next text. */
+    begin(t, after) {
+      read = voice.begin(t, after) ? t : null;
+      if (read === null) beginUnits(t);
     },
+    /** How many characters of the text the natural voice has read; null = it does not read it, `reveal` them. */
+    pace() {
+      if (read === null) return null;
+      const n = voice.pace();
+      if (n === null) { const t = read; read = null; beginUnits(t); }
+      return n;
+    },
+    /** The natural voice can be heard. */
+    get sounding() { return voice.sounding; },
     /** Character `i` of the text just appeared; false = speech cannot play now, babble instead. */
     reveal(i) {
       const out = ready();
@@ -186,6 +210,8 @@ export function createSpeech(sfx, {
     },
     /** Stops what is playing and what waits to play. */
     stop() {
+      voice.stop();
+      read = null;
       for (const s of playing) { try { s.stop(); } catch { /* not started */ } }
       playing.clear();
       for (const t of timers) clearTimeout(t);

@@ -113,6 +113,8 @@ export interface DesktopPetAssembly {
   language?(): Language;
   /** Called with each answer to computer use's question in the pet's bubble. */
   onCuaAnswer?(answer: Answer): void;
+  /** The key DeepSeek's paid tool APIs (the natural voice) are called with; see `DesktopPetWorldOptions.deepseekKey`. */
+  deepseekKey?(): string;
   /** What the app has to tell the bot, and the bot's alarms; see `PetAppAssembly`. */
   app?: PetAppAssembly;
 }
@@ -150,6 +152,7 @@ export function desktopPetDefinition(assembly: DesktopPetAssembly = {}): WorldDe
         replyLanguage: () => assembly.replyLanguage?.() ?? null,
         language: () => assembly.language?.() ?? 'zh',
         onCuaAnswer: (answer) => assembly.onCuaAnswer?.(answer),
+        deepseekKey: () => assembly.deepseekKey?.() ?? '',
         app: assembly.app,
       });
       assembly.onCreate?.(world);

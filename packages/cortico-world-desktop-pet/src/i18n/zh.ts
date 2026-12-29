@@ -195,6 +195,16 @@ export default {
     failed: (why: string) => `没能删除：${why}`,
   },
 
+  /** 自然语音:试听的话,以及没法读出时的说明 */
+  naturalVoice: {
+    sample: (name: string) => `你好，我是${name}，以后我就用这个声音说话。`,
+    notShown: "Coo 不在桌面上，先让它出来再试听。",
+    noKey: "没有找到聊天服务的 DeepSeek Key，或「共用 DeepSeek Key」已关掉。现在念短音节。",
+    language: "DeepSeek 的声音还不会说当前的应用语言。现在念短音节。",
+    refused: (why: string) => `DeepSeek 拒绝了请求（${why}），请检查 Key 和余额。现在念短音节。`,
+    failed: (why: string) => `没能取得语音：${why}`,
+  },
+
   /** 桌宠想改设置、要先征得同意时的气泡:问句、三个按钮,以及每项改动的说法 */
   consent: {
     question: (items: string[]) => `我想${items.join('、')}，可以吗？`,
@@ -308,6 +318,7 @@ export default {
     snoreSeconds: { title: '呼噜时长', suffix: '秒', description: '每次睡着后打这么久呼噜就安静下来，Z 照样飘；0 = 一直打到醒。' },
     panByPosition: { title: '按位置分配左右声道', description: '声音偏向 Coo 所在的一侧，关闭后居中播放。' },
     speech: { title: '说话声', description: '开启后气泡逐字冒出时念出音节，代替「说话」类的叽咕声；「说话」类关掉时也不出声。' },
+    speechVoice: { title: "声音", description: "syllables 念短音节，免费；stella 是 DeepSeek 的女声「海星」，读出原文，按字数收费，使用聊天的 DeepSeek Key，会说中文、英语、日语和韩语。没能读出时改念短音节。" },
     speechPitch: { title: '说话声音高', description: (a: number, b: number, c: number) => `low、mid、high 依次为 ${a}、${b}、${c} Hz；custom 用自定义音高。` },
     speechPitchHz: { title: '自定义音高' },
     speechSpeed: { title: '说话声语速', description: (a: number, b: number, c: number) => `每秒最多念几个音节：low、mid、high 依次为 ${a}、${b}、${c}；custom 用自定义语速。比文字慢时，声音在文字打完后才念完。` },

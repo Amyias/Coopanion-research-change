@@ -174,6 +174,14 @@ const ja: Translation<PetText> = {
     failed: (why: string) => `削除できませんでした：${why}`,
   },
 
+  naturalVoice: {
+    sample: (name: string) => `こんにちは、${name}です。これからはこの声で話します。`,
+    notShown: "Coo がデスクトップにいません。呼び出してからもう一度お試しください。",
+    noKey: "チャット用サービスの DeepSeek キーが見つからないか、「DeepSeek キーの共用」がオフです。今は短い音節で読みます。",
+    language: "DeepSeek の音声は現在のアプリの言語にまだ対応していません。今は短い音節で読みます。",
+    refused: (why: string) => `DeepSeek に拒否されました（${why}）。キーと残高を確認してください。今は短い音節で読みます。`,
+    failed: (why: string) => `音声を取得できませんでした：${why}`,
+  },
   consent: {
     question: (items: string[]) => `こう変えてもいいですか？${items.join('、')}`,
     choices: ['いいよ', 'これからは聞かなくていいよ', 'やめておく'] as [yes: string, always: string, no: string],
@@ -280,6 +288,7 @@ const ja: Translation<PetText> = {
     snoreSeconds: { title: 'いびきの長さ', suffix: '秒', description: '眠るたびに、この時間いびきをかいたあと静かになります。z の文字は浮かび続けます。0 = 起きるまでいびきをかく。' },
     panByPosition: { title: '位置に合わせて左右に振り分ける', description: 'Coo がいる側から音が聞こえます。オフにすると中央で鳴ります。' },
     speech: { title: 'おしゃべり声', description: '吹き出しに文字が出るたびに音節を読み上げ、「おしゃべり」の効果音の代わりに鳴らします。「おしゃべり」をオフにすると鳴りません。' },
+    speechVoice: { title: "声", description: "syllables は短い音節で、無料です。stella は DeepSeek の女性の声で、中国語・英語・日本語・韓国語の文章をそのまま読みます。文字数に応じて課金され、チャット用の DeepSeek キーを使います。読めないときは短い音節に切り替わります。" },
     speechPitch: { title: 'おしゃべり声の高さ', description: (a: number, b: number, c: number) => `low、mid、high はそれぞれ ${a}、${b}、${c} Hz。custom はカスタムの高さを使います。` },
     speechPitchHz: { title: 'カスタムの高さ' },
     speechSpeed: { title: 'おしゃべり声の速さ', description: (a: number, b: number, c: number) => `1 秒に読む音節の上限：low、mid、high はそれぞれ ${a}、${b}、${c}。custom はカスタムの速さを使います。文字より遅いと、文字が出終わってから読み終えます。` },

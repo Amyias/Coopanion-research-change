@@ -174,6 +174,14 @@ const ko: Translation<PetText> = {
     failed: (why: string) => `삭제하지 못했습니다: ${why}`,
   },
 
+  naturalVoice: {
+    sample: (name: string) => `안녕하세요, ${name}입니다. 앞으로 이 목소리로 말할게요.`,
+    notShown: "Coo가 바탕 화면에 없습니다. 먼저 불러낸 뒤 다시 시도하세요.",
+    noKey: "채팅 서비스의 DeepSeek 키가 없거나 「DeepSeek 키 공유」가 꺼져 있습니다. 지금은 짧은 음절로 읽습니다.",
+    language: "DeepSeek 음성은 아직 현재 앱 언어를 지원하지 않습니다. 지금은 짧은 음절로 읽습니다.",
+    refused: (why: string) => `DeepSeek가 요청을 거부했습니다(${why}). 키와 잔액을 확인하세요. 지금은 짧은 음절로 읽습니다.`,
+    failed: (why: string) => `음성을 가져오지 못했습니다: ${why}`,
+  },
   consent: {
     question: (items: string[]) => `이렇게 바꿔도 될까요? ${items.join(', ')}`,
     choices: ['좋아요', '앞으로는 안 물어봐도 돼요', '바꾸지 마세요'] as [yes: string, always: string, no: string],
@@ -280,6 +288,7 @@ const ko: Translation<PetText> = {
     snoreSeconds: { title: '코골이 시간', suffix: '초', description: '잠들 때마다 이만큼 코를 곤 뒤 조용해지며, z는 계속 떠오릅니다. 0 = 깰 때까지 코골이.' },
     panByPosition: { title: '위치에 따라 좌우 배분', description: 'Coo가 있는 쪽으로 소리가 치우칩니다. 끄면 가운데에서 재생됩니다.' },
     speech: { title: '말소리', description: '말풍선에 글자가 나올 때마다 음절을 읽어 「말하기」 효과음 대신 냅니다. 「말하기」를 끄면 나지 않습니다.' },
+    speechVoice: { title: "목소리", description: "syllables는 짧은 음절로 읽으며 무료입니다. stella는 DeepSeek의 여성 목소리로, 중국어·영어·일본어·한국어 글을 그대로 읽습니다. 글자 수만큼 요금이 들고 채팅용 DeepSeek 키를 사용합니다. 읽지 못하면 짧은 음절로 대신합니다." },
     speechPitch: { title: '말소리 높이', description: (a: number, b: number, c: number) => `low, mid, high는 각각 ${a}, ${b}, ${c} Hz이며 custom은 사용자 지정 높이를 씁니다.` },
     speechPitchHz: { title: '사용자 지정 높이' },
     speechSpeed: { title: '말소리 속도', description: (a: number, b: number, c: number) => `1초에 읽는 음절 수의 상한: low, mid, high는 각각 ${a}, ${b}, ${c}이며 custom은 사용자 지정 속도를 씁니다. 글자보다 느리면 글자가 다 나온 뒤에 다 읽습니다.` },
