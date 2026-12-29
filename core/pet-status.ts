@@ -68,6 +68,7 @@ export function petToolDescriber(language: () => Language): DescribeTool {
         const minutes = numberArg(args, 'in_minutes');
         return show('alarm', s.alarmSet, stringArg(args, 'at') || (minutes === undefined ? undefined : s.minutesLater(minutes)));
       }
+      case 'read_document': return show('read', s.read);
       case 'alarm_list': return show('alarm', s.alarmList);
       case 'alarm_cancel': return show('alarm', s.alarmCancel);
       case 'console_send': case 'end_turn': return null;

@@ -35,6 +35,7 @@ describe('the status bubble for each tool', () => {
     ['pet_cua_wait', { seconds: 2.5 }, { kind: 'wait', text: T.wait, countdown: 2.5 }],
     ['alarm_set', { at: '18:30', note: 'private' }, { kind: 'alarm', text: T.alarmSet, detail: '18:30' }],
     ['alarm_set', { in_minutes: 5, note: 'private' }, { kind: 'alarm', text: T.alarmSet, detail: '5 分钟后' }],
+    ['read_document', { id: 'private' }, { kind: 'read', text: T.read }],
     ['alarm_list', {}, { kind: 'alarm', text: T.alarmList }],
     ['alarm_cancel', { id: 'private' }, { kind: 'alarm', text: T.alarmCancel }],
     ['private_extension', { path: 'private', text: 'private' }, undefined],
