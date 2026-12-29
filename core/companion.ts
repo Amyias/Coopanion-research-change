@@ -445,7 +445,10 @@ export async function main(): Promise<void> {
   const packRoots = (process.env.COOPANION_PACK_ROOTS ?? '').split(delimiter).filter(Boolean);
   const home = deploymentRoot();
   const deployDir = join(home, DEPLOYMENT);
+  /** The chat's DeepSeek key, lent to the search and reading Worlds and to Coo's natural voice. */
+  const chatKey = () => (config ? deepseekChatKey(config, providersRoot()) : '');
   const DESKTOP_PET = desktopPetDefinition({
+    deepseekKey: chatKey,
     // `displayName` of the live config: a rename reaches the menu header, the chat page and computer use's question without a restart
     botName: () => config?.displayName ?? DISPLAY_NAME,
     packRoots: () => packRoots,
@@ -520,7 +523,6 @@ export async function main(): Promise<void> {
       };
     },
   };
-  const chatKey = () => (config ? deepseekChatKey(config, providersRoot()) : '');
   const bundled = [CONSOLE, DESKTOP_PET, searchWithChatKey(WEBSEARCH, chatKey), webFetchDefinition(chatKey)] as WorldDefinition<WorldSection>[];
 
   const builtins = await installBuiltinPackages({

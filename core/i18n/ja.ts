@@ -5,7 +5,7 @@ const MAC = process.platform === 'darwin';
 
 const ja: Translation<CoreText> = {
   settings: {
-    shareDeepSeekKey: { title: "DeepSeek キーの共用", description: "ウェブ検索、画像検索、ページの読み取りに専用のキーがないとき、チャット用サービスの DeepSeek キーを使います。料金は 1 回ごとに DeepSeek の残高から引かれます。" },
+    shareDeepSeekKey: { title: "DeepSeek キーの共用", description: "ウェブ検索や自然な音声など、DeepSeek を使う機能に専用のキーがないとき、チャット用サービスの DeepSeek キーを使います。料金は使った分だけ DeepSeek の残高から引かれます。" },
     autoUpdate: { title: "自動更新", description: "更新を自動でダウンロードし、アプリ終了時にインストールします。オフにすると確認とダウンロードが直ちに止まり、ダウンロード済みの更新も自動ではインストールされません。" },
     language: { title: '言語', description: '画面の表示と Coo の話す言葉にこの言語を使います。すぐに反映されます。' },
     telemetry: { title: '匿名の利用統計', description: '会話内容を含まない利用回数と設定を送信し、Coopanion の改善に役立てます。送信する項目は docs/TELEMETRY.md に記載されています。' },
