@@ -235,6 +235,7 @@ body.desk .floor{display:none}
 .lb-arrow:disabled{opacity:.35; cursor:default}
 .lb-count{font-size:calc(13px * var(--bubble-font, 1)); font-variant-numeric:tabular-nums}
 .b-foot{display:flex; align-items:center; gap:8px; margin-top:2px}
+.b-note{white-space:pre-line}
 .b-foot .b-hint{flex:1; margin-top:0}
 .b-cancel{flex:none; font:inherit; font-size:calc(12px * var(--bubble-font, 1)); padding:2px 9px; border-radius:8px; border:1.5px solid var(--line); background:none; color:var(--muted); cursor:pointer}
 .b-cancel:hover{color:var(--text); border-color:var(--text)}

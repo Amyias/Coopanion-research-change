@@ -1498,9 +1498,9 @@ function openInput() {
     }));
     drawBar();
   };
-  /** After the files changed: the rows, what reading them costs, and whether the draft can move to the chat page. */
-  const drawFiles = () => {
-    say(it.files.some((f) => f.paid) ? t('bubble.filePaid', { bot: prefs.bot?.name || 'Coo' }) : '');
+  /** After the files changed: the rows, what was `refused` and why, that reading one costs, and whether the draft can move to the chat page. */
+  const drawFiles = (refused = []) => {
+    say([...refused, ...it.files.some((f) => f.paid) ? [t('bubble.filePaid', { bot: prefs.bot?.name || 'Coo' })] : []].join('\n'));
     draw();
     capped();
   };
@@ -1566,15 +1566,15 @@ function openInput() {
   /** Files given to the box: pictures are fitted here, the World keeps the others for the bot to read. */
   const addFiles = (files) => {
     if (it.files.length + files.length > BOX_FILES) { say(t('bubble.tooManyFiles', { max: BOX_FILES })); return; }
-    for (const file of files) {
-      it.pending++;
-      fetch(`/api/document?name=${encodeURIComponent(file.name)}`, { method: 'POST', body: file }).then((r) => r.json()).then((kept) => {
-        if (item !== it) return;
-        if (kept.error) { say(`${file.name}: ${kept.error}`); return; }
-        it.files.push(kept);
-        drawFiles();
-      }, (err) => { if (item === it) say(`${file.name}: ${err.message}`); }).finally(() => { it.pending--; });
-    }
+    it.pending++;
+    // drawn once all are answered: a file taken after another was refused would clear the reason
+    Promise.all(files.map((file) => fetch(`/api/document?name=${encodeURIComponent(file.name)}`, { method: 'POST', body: file })
+      .then((r) => r.json()).catch((err) => ({ error: err.message }))
+      .then((kept) => (kept.error ? { refused: `${file.name}: ${kept.error}` } : { kept })))).then((answers) => {
+      if (item !== it) return;
+      it.files.push(...answers.flatMap((a) => a.kept ?? []));
+      drawFiles(answers.flatMap((a) => a.refused ?? []));
+    }).finally(() => { it.pending--; });
   };
   it.take = (given) => {
     const files = given.filter((f) => !IMAGE_MIMES.includes(f.type)), images = given.filter((f) => IMAGE_MIMES.includes(f.type));
