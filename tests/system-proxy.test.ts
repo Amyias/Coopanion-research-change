@@ -80,6 +80,12 @@ describe('system proxy in the Core runtime', () => {
     closing.push(() => rmSync(dir, { recursive: true, force: true }));
     const script = join(dir, 'core.mjs');
     writeFileSync(script, `
+      // a VPN's resolver can answer for any name: here the test names resolve nowhere, whatever the machine
+      const dns = (await import('node:dns')).default;
+      const lookup = dns.lookup;
+      dns.lookup = (host, options, done) => (host.endsWith('.test')
+        ? process.nextTick(done ?? options, Object.assign(new Error('getaddrinfo ENOTFOUND ' + host), { code: 'ENOTFOUND' }))
+        : lookup(host, options, done));
       const { SystemProxy, askAppProcess, installSystemProxy } = await import(${JSON.stringify(pathToFileURL(join(process.cwd(), 'core', 'system-proxy.ts')).href)});
       await installSystemProxy(new SystemProxy(askAppProcess(), () => {}, 200), 200);
       const http = await import('node:http');
@@ -115,11 +121,9 @@ describe('system proxy in the Core runtime', () => {
     await new Promise((r) => setTimeout(r, 400));
     child.send({ type: 'probe' });
     const after = await next('result');
-    // direct now: the test names cannot reach the target without the quit proxy, so both fail on their own
-    // network error (a DNS failure, a refused or dropped direct connection), never with the proxy's answer
-    const directFailure = /failed (ENOTFOUND|EAI_AGAIN|UND_ERR_SOCKET|UND_ERR_CONNECT_TIMEOUT|ECONNREFUSED|ECONNRESET|EPIPE|EHOSTUNREACH|ENETUNREACH|ETIMEDOUT)/;
-    expect(after.fetch).toMatch(directFailure);
-    expect(after.http).toMatch(directFailure);
+    // direct now: the requests fail on DNS, not on the quit proxy's port
+    expect(after.fetch).toBe('failed ENOTFOUND');
+    expect(after.http).toBe('failed ENOTFOUND');
     expect(after.env).toBeNull();
   });
 });
