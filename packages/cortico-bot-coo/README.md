@@ -22,7 +22,7 @@ Cormini 的定义,Persona 换成 Coo 的,默认配置和声明的 World 按 Coo 
 - 每批投递的事件前有一行,写这批有几条、发生在哪天几点到几点。
 - Persona 自己放进上下文的句子和工作区清单都是英文。
 
-默认配置在 Cormini 之上改了:`displayName` 是 Coo,WebUI 端口 17788,轮数上限 20/40,`context.maxTokens` 128000,`context.keepRatio` 0.25。
+默认配置在 Cormini 之上改了:`displayName` 是 Coo,WebUI 端口 17788,轮数上限 140/150,`context.maxTokens` 128000,`context.keepRatio` 0.25。
 
 ## 依赖
 

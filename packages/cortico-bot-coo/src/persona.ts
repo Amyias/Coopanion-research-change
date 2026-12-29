@@ -1,5 +1,5 @@
 /**
- * Coo's Persona: Cortico's Cormini with five changes for the desktop pet.
+ * Coo's Persona: Cortico's Cormini with six changes for the desktop pet.
  *
  * - `PARTNER.md` in the workspace goes into the system prefix whole (Cormini's partner segment), after a
  *   standing line asking Coo to keep it short and put details under `partner/`, and cannot be deleted with
@@ -12,6 +12,8 @@
  *   of the repository. Without Git (`gitInstalled`) the files are written all the same.
  * - Each delivered batch opens with a line counting its events and giving their date and time span, so the date
  *   is in the context after a handoff too.
+ * - A turn does not stop at the round cap without a word: near the cap Coo is asked to tell the person how far it
+ *   has got and ask whether to go on, and a turn cut at the cap is followed by one more that is for this alone.
  * - The lines the Persona itself puts into the context (a session opening, new events, a World
  *   switched, context pressure, the handoff, the round cap, stalls) and its workspace listing are in
  *   English whatever the app language; Coo is told which language to talk in by the desktop-pet World.
@@ -23,7 +25,7 @@ import { execFile, execFileSync } from 'node:child_process';
 import { appendFileSync, existsSync, mkdirSync, readdirSync, renameSync, rmdirSync, statSync, unlinkSync } from 'node:fs';
 import { join } from 'node:path';
 import { promisify } from 'node:util';
-import type { EventEnvelope, SessionOpeningReason, ToolDef, WorldLifecycleEvent } from 'cortico/core/types.ts';
+import type { EventEnvelope, SessionDecl, SessionOpeningReason, ToolDef, WorldLifecycleEvent } from 'cortico/core/types.ts';
 import { readTextFile } from 'cortico/core/util.ts';
 import type { Cormini, GitAuthor, WorkspaceGit } from './cormini.ts';
 
@@ -177,6 +179,10 @@ export function deliveryLine(events: readonly EventEnvelope[]): string {
   return `[system] ${events.length} new event${events.length === 1 ? '' : 's'}, ${when}.`;
 }
 
+/** Delivered after a turn that reached the round cap, and wakes a turn for it. */
+export const CUT_NOTE = '[system] Your last turn was stopped at its limit of steps; it was not your choice. If you were in the middle of a task, '
+  + 'tell the person now what is done and what is left, and ask whether to go on. Do not carry on with the task until they answer.';
+
 /** Coo's Persona class on `Base`, Cormini as the staged Cortico has it. */
 export function coopanionPersona(Base: typeof Cormini) {
   return class CoopanionPersona extends Base {
@@ -186,6 +192,10 @@ export function coopanionPersona(Base: typeof Cormini) {
     private snapshotted: Promise<void> = Promise.resolve();
     /** Set once the start snapshot has run Git. */
     private gitRuns = false;
+    /** The running turn has used its last round. */
+    private atCap = false;
+    /** `CUT_NOTE` was sent and nothing from outside has come since: a turn cut again then ends for good, or Coo would run on alone. */
+    private cutNoted = false;
 
     private get git(): WorkspaceGit {
       return this.memory.git;
@@ -341,8 +351,34 @@ ${super.partnerDoc() || `(${PARTNER_FILE} is empty.)`}`;
       ];
     }
 
+    override declareSessions(): SessionDecl[] {
+      const [main, ...rest] = super.declareSessions();
+      const hardHint = () => {
+        this.atCap = true;
+        return '[system] That was the last step of this turn.';
+      };
+      return [{ ...main!, rounds: () => ({ ...main!.rounds(), hardHint }) }, ...rest];
+    }
+
     protected override softCapHint(): string | null {
-      return '[system] You have taken many steps in a row this turn. Finish what is in hand, then call end_turn.';
+      const { soft, hard } = this.caps;
+      const left = Math.max(1, hard - soft);
+      return `[system] You have taken many steps in a row; this turn stops after ${left} more. If the task will not be done by then, `
+        + 'tell the person how far you have got and ask whether to go on, then call end_turn.';
+    }
+
+    override onDelivery(ctx: { events: EventEnvelope[] }): void {
+      this.atCap = false;
+      if (ctx.events.some((e) => e.origin === 'external')) this.cutNoted = false;
+      super.onDelivery(ctx);
+    }
+
+    onTurnEnded(): void {
+      if (!this.atCap) return;
+      this.atCap = false;
+      if (this.cutNoted) return;
+      this.cutNoted = true;
+      this.core?.injectInternal(CUT_NOTE, 'notice');
     }
 
     protected override prefixFolds(): Array<{ prefix: string; line: (n: number) => string }> {

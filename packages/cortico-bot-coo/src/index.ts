@@ -71,9 +71,8 @@ const definition = {
     ...base.definition.defaults(),
     displayName: DISPLAY_NAME,
     web: { port: CONSOLE_PORT, theme: 'mint' },
-    // Cormini's 6/12 end a computer-use task partway through; 20/40 are the caps the desktop-pet
-    // e2e harnesses give their persona
-    rounds: { soft: 20, hard: 40 },
+    // a computer-use task takes a request per step: one of several pages passes 40, and the turn ended partway
+    rounds: { soft: 140, hard: 150 },
     context: { ...base.definition.defaults().context, maxTokens: 128_000, keepRatio: 0.25 },
   }),
   build,

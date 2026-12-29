@@ -6,7 +6,7 @@ import { join } from 'node:path';
 import type { ToolDef } from 'cortico/core/types.ts';
 import { CORMINI_CONTEXT_DEFAULTS, Cormini } from '../../../vendor/cortico/bots/cormini/persona/persona.ts';
 import { gitInstalled } from '../../../vendor/cortico/bots/cormini/persona/workspaceGit.ts';
-import { ARCHIVE_DIR, AUTHOR_COO, PARTNER_DIR, PARTNER_FILE, PARTNER_NOTE, SNAPSHOT_TAG, arrangePartner, coopanionPersona, deliveryLine } from '../src/persona.ts';
+import { ARCHIVE_DIR, AUTHOR_COO, CUT_NOTE, PARTNER_DIR, PARTNER_FILE, PARTNER_NOTE, SNAPSHOT_TAG, arrangePartner, coopanionPersona, deliveryLine } from '../src/persona.ts';
 
 const CoopanionPersona = coopanionPersona(Cormini);
 const ctx = { role: 'main', log: { emit: () => {}, warn: () => {}, error: () => {}, info: () => {}, debug: () => {} } } as never;
@@ -256,5 +256,43 @@ describe('handoffs after the first', () => {
     p.onDelivery({ events: [] });
     for (let k = 0; k < 4; k++) p.onBatchEnd();
     expect(asked).toBe(1);
+  });
+});
+
+describe('the round cap', () => {
+  /** A persona with its caps and the lines it has put into the context. */
+  function capped(rounds: { soft: number; hard: number }) {
+    const p = new CoopanionPersona({ memoryDir: mkdtempSync(join(tmpdir(), 'coo-persona-')), rounds });
+    const lines: string[] = [];
+    p.attach({ injectInternal: (text: string) => { lines.push(text); }, injectDeferred: () => {}, toolsTagged: () => new Set<string>() } as never);
+    return { p, lines, caps: p.declareSessions()[0]!.rounds() };
+  }
+  const from = (origin: 'internal' | 'external') => ({ events: [{ origin, ts: '2026-12-30T10:00:00.000+08:00' }] }) as never;
+  const cuts = (lines: string[]) => lines.filter((line) => line === CUT_NOTE).length;
+
+  it('says how many steps are left when the reminder comes', () => {
+    expect(capped({ soft: 140, hard: 150 }).caps.softHint!()).toContain('stops after 10 more');
+    expect(capped({ soft: 9, hard: 5 }).caps.softHint!()).toContain('stops after 1 more');
+  });
+
+  it('wakes one more turn after a cut one, and no third until something comes from outside', () => {
+    const { p, lines, caps } = capped({ soft: 2, hard: 3 });
+    p.onTurnEnded();
+    expect(cuts(lines)).toBe(0);
+    caps.hardHint!();
+    p.onTurnEnded();
+    expect(cuts(lines)).toBe(1);
+
+    p.onDelivery(from('internal'));
+    caps.hardHint!();
+    p.onTurnEnded();
+    expect(cuts(lines)).toBe(1);
+
+    p.onDelivery(from('external'));
+    p.onTurnEnded();
+    expect(cuts(lines)).toBe(1);
+    caps.hardHint!();
+    p.onTurnEnded();
+    expect(cuts(lines)).toBe(2);
   });
 });
