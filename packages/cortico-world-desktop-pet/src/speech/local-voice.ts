@@ -41,7 +41,7 @@ function find(dir: string, match: (name: string) => boolean, depth = FIND_DEPTH)
   let entries;
   try { entries = readdirSync(dir, { withFileTypes: true }).sort((a, b) => (a.name < b.name ? -1 : 1)); }
   catch { return null; }
-  const file = entries.find((e) => e.isFile() && match(e.name));
+  const file = entries.find((e) => (e.isFile() || e.isSymbolicLink()) && match(e.name));
   if (file) return join(dir, file.name);
   if (depth > 0) for (const e of entries) {
     const hit = e.isDirectory() ? find(join(dir, e.name), match, depth - 1) : null;
