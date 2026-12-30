@@ -69,7 +69,8 @@ UNICODE LICENSE V3,全文见 [`src/speech/data/UNICODE-LICENSE`](src/speech/data
 
 `src/speech/voices/daily.breeze` 由 B 站 [@萌音nya](https://space.bilibili.com/548945918) 的 [jingjing-voice](https://github.com/mynya/jingjing-voice) 里的参考音 `refs/ref_jing_10s.wav` 登记而成。
 原作者允许附上作者和原仓库地址的非商业转载与分享;只限非商业使用,不在 AGPL 授权范围内。全文见 [`src/speech/voices/CREDITS.md`](src/speech/voices/CREDITS.md)。
-合成所需的 Breeze-TTS-2.cpp(Apache-2.0)和 Breeze TTS 2 模型(BreezeBlue Research and Non-Commercial License)都不随包,由使用者自备。
+合成所需的 [Breeze-TTS-2.cpp](https://github.com/HoppouAI/Breeze-TTS-2.cpp)(Apache-2.0)和 [Breeze TTS 2](https://huggingface.co/BreezeBlue/Breeze-TTS-2) 模型都不随包,使用者在设置页同意授权后下载,或自备。
+模型按 [BreezeBlue Research and Non-Commercial License](src/runtime/licenses/breeze-tts-2-LICENSE.txt) 授权,只限研究与非商业用途;下载的是 HoppouAI 转换的 [q8_0 压缩版](https://huggingface.co/HoppouAI/Breeze-TTS-2.cpp)。
 
 ## 本包的许可
 

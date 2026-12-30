@@ -107,6 +107,7 @@ const zhHant: Translation<PetText> = {
     verifying: (file: string) => `驗證 ${file}`,
     mismatch: (sum: string) => `檢查碼不符：${sum}…`,
     failed: (file: string, why: string) => `${file} 下載失敗（${why}）`,
+    noSpace: (gb: string) => `磁碟空間不夠，還需要約 ${gb} GB`,
     exitCode: (cmd: string, code: number | null, out: string) => `${cmd} 結束代碼 ${code}：${out}`,
   },
 
@@ -189,7 +190,7 @@ const zhHant: Translation<PetText> = {
     refused: (why: string) => `DeepSeek 拒絕了請求（${why}），請檢查 Key 和餘額。現在念短音節。`,
     failed: (why: string) => `沒能取得語音：${why}`,
     local: {
-      noFolder: "還沒有填寫織夢機的資料夾。現在念短音節。",
+      noFolder: "織夢機還沒有下載，也沒有填寫資料夾。現在念短音節。",
       missing: (what: string) => `資料夾裡沒有找到 ${what}。現在念短音節。`,
       language: "織夢機只會說中文和英語。現在念短音節。",
       stopped: (why: string) => `織夢機沒能啟動或中途停止（${why}）。現在念短音節。`,
@@ -302,7 +303,7 @@ const zhHant: Translation<PetText> = {
     panByPosition: { title: '依位置分配左右聲道', description: '聲音偏向 Coo 所在的一側，關閉後置中播放。' },
     speech: { title: '說話聲', description: '開啟後氣泡逐字冒出時念出音節，代替「說話」類的嘰咕聲；「說話」類關掉時也不出聲。' },
     speechVoice: { title: "聲音", description: "syllables 念短音節，免費；stella 是 DeepSeek 的女聲「海星」，讀出原文，按字數收費，使用聊天的 DeepSeek Key，會說中文、英語、日語和韓語。沒能讀出時改念短音節。local 在這台電腦上合成語音，需要自備資料夾，會說中文和英語。" },
-    speechLocalFolder: { title: "織夢機資料夾", description: "裝有 Breeze-TTS-2.cpp 的 breeze-server 和一個 .gguf 模型；voices 裡可以放自己的 .breeze 聲音。執行時約佔 3GB 顯存，10 分鐘沒有念文字時關閉。" },
+    speechLocalFolder: { title: "織夢機資料夾", description: "留空時用設定頁下載的。自己的資料夾裡要有 Breeze-TTS-2.cpp 的 breeze-server 和一個 .gguf 模型；voices 裡可以放自己的 .breeze 聲音。執行時約佔 3GB 顯存，10 分鐘沒有念文字時關閉。" },
     speechLocalVoice: { title: "織夢機的聲音", description: "voices 裡的檔名，不含 .breeze；留空時用按名稱排在最前的一個，一個都沒有時用附帶的 daily。" },
     speechPitch: { title: '說話聲音高', description: (a: number, b: number, c: number) => `low、mid、high 依次為 ${a}、${b}、${c} Hz；custom 用自訂音高。` },
     speechPitchHz: { title: '自訂音高' },

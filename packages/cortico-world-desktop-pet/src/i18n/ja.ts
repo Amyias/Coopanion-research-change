@@ -107,6 +107,7 @@ const ja: Translation<PetText> = {
     verifying: (file: string) => `${file} を検証中`,
     mismatch: (sum: string) => `チェックサムが一致しません：${sum}…`,
     failed: (file: string, why: string) => `${file} のダウンロードに失敗しました（${why}）`,
+    noSpace: (gb: string) => `ディスクの空き容量が足りません。あと約 ${gb} GB 必要です`,
     exitCode: (cmd: string, code: number | null, out: string) => `${cmd} 終了コード ${code}：${out}`,
   },
 
@@ -189,7 +190,7 @@ const ja: Translation<PetText> = {
     refused: (why: string) => `DeepSeek に拒否されました（${why}）。キーと残高を確認してください。今は短い音節で読みます。`,
     failed: (why: string) => `音声を取得できませんでした：${why}`,
     local: {
-      noFolder: "夢織り機のフォルダーが未設定です。今は短い音節で読みます。",
+      noFolder: "夢織り機がダウンロードされておらず、フォルダーも未設定です。今は短い音節で読みます。",
       missing: (what: string) => `フォルダーに ${what} が見つかりません。今は短い音節で読みます。`,
       language: "夢織り機は中国語と英語だけに対応しています。今は短い音節で読みます。",
       stopped: (why: string) => `夢織り機が起動しなかったか、途中で停止しました（${why}）。今は短い音節で読みます。`,
@@ -302,7 +303,7 @@ const ja: Translation<PetText> = {
     panByPosition: { title: '位置に合わせて左右に振り分ける', description: 'Coo がいる側から音が聞こえます。オフにすると中央で鳴ります。' },
     speech: { title: 'おしゃべり声', description: '吹き出しに文字が出るたびに音節を読み上げ、「おしゃべり」の効果音の代わりに鳴らします。「おしゃべり」をオフにすると鳴りません。' },
     speechVoice: { title: "声", description: "syllables は短い音節で、無料です。stella は DeepSeek の女性の声で、中国語・英語・日本語・韓国語の文章をそのまま読みます。文字数に応じて課金され、チャット用の DeepSeek キーを使います。読めないときは短い音節に切り替わります。local は用意したフォルダーを使い、このパソコンで音声を合成します。中国語と英語に対応します。" },
-    speechLocalFolder: { title: "夢織り機のフォルダー", description: "Breeze-TTS-2.cpp の breeze-server と .gguf モデルが必要です。自分の .breeze 音声は voices に入れます。動作中はビデオメモリを約 3GB 使い、10 分間読み上げがないと終了します。" },
+    speechLocalFolder: { title: "夢織り機のフォルダー", description: "空欄なら設定ページでダウンロードしたものを使います。自分のフォルダーには Breeze-TTS-2.cpp の breeze-server と .gguf モデルが必要です。自分の .breeze 音声は voices に入れます。動作中はビデオメモリを約 3GB 使い、10 分間読み上げがないと終了します。" },
     speechLocalVoice: { title: "夢織り機の声", description: "voices 内のファイル名（.breeze を除く）。空欄なら名前順で最初のもの、一つもなければ付属の daily を使います。" },
     speechPitch: { title: 'おしゃべり声の高さ', description: (a: number, b: number, c: number) => `low、mid、high はそれぞれ ${a}、${b}、${c} Hz。custom はカスタムの高さを使います。` },
     speechPitchHz: { title: 'カスタムの高さ' },

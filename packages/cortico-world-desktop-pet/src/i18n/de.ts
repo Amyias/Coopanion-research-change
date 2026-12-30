@@ -107,6 +107,7 @@ const de: Translation<PetText> = {
     verifying: (file: string) => `Prüfe ${file}`,
     mismatch: (sum: string) => `Prüfsumme stimmt nicht: ${sum}…`,
     failed: (file: string, why: string) => `${file} konnte nicht heruntergeladen werden (${why})`,
+    noSpace: (gb: string) => `Nicht genug Speicherplatz: Es werden noch etwa ${gb} GB benötigt`,
     exitCode: (cmd: string, code: number | null, out: string) => `${cmd} Exit-Code ${code}: ${out}`,
   },
 
@@ -189,7 +190,7 @@ const de: Translation<PetText> = {
     refused: (why: string) => `DeepSeek hat die Anfrage abgelehnt (${why}). Prüfe Schlüssel und Guthaben. Vorerst werden Silben gesprochen.`,
     failed: (why: string) => `Die Stimme konnte nicht abgerufen werden: ${why}`,
     local: {
-      noFolder: "Für den Traumwebstuhl ist kein Ordner angegeben. Vorerst werden Silben gesprochen.",
+      noFolder: "Der Traumwebstuhl ist nicht heruntergeladen, und es ist kein Ordner angegeben. Vorerst werden Silben gesprochen.",
       missing: (what: string) => `${what} wurde im Ordner nicht gefunden. Vorerst werden Silben gesprochen.`,
       language: "Der Traumwebstuhl spricht nur Chinesisch und Englisch. Vorerst werden Silben gesprochen.",
       stopped: (why: string) => `Der Traumwebstuhl ist nicht gestartet oder wurde beendet (${why}). Vorerst werden Silben gesprochen.`,
@@ -302,7 +303,7 @@ const de: Translation<PetText> = {
     panByPosition: { title: 'Nach Position verteilen', description: 'Töne kommen von der Seite, auf der Coo steht; aus, werden sie mittig abgespielt.' },
     speech: { title: 'Stimme', description: 'Spricht für jedes Zeichen, das in einer Sprechblase erscheint, eine Silbe statt des Plapperns von Sprechen; stumm, solange Sprechen-Töne aus sind.' },
     speechVoice: { title: "Sprecher", description: "syllables spricht kurze Silben, kostenlos. stella ist eine weibliche DeepSeek-Stimme, die den Text selbst auf Chinesisch, Englisch, Japanisch und Koreanisch vorliest; sie wird pro Zeichen berechnet und nutzt den DeepSeek-Schlüssel des Chats. Kann sie nicht vorlesen, übernehmen die Silben. local erzeugt die Sprache auf diesem Computer aus einem eigenen Ordner, auf Chinesisch und Englisch." },
-    speechLocalFolder: { title: "Traumwebstuhl-Ordner", description: "Enthält breeze-server von Breeze-TTS-2.cpp und ein .gguf-Modell; eigene .breeze-Stimmen gehören in voices. Belegt im Betrieb etwa 3 GB Grafikspeicher und wird nach 10 Minuten ohne Vorlesen beendet." },
+    speechLocalFolder: { title: "Traumwebstuhl-Ordner", description: "Leer: der auf der Einstellungsseite heruntergeladene. Ein eigener Ordner enthält breeze-server von Breeze-TTS-2.cpp und ein .gguf-Modell; eigene .breeze-Stimmen gehören in voices. Belegt im Betrieb etwa 3 GB Grafikspeicher und wird nach 10 Minuten ohne Vorlesen beendet." },
     speechLocalVoice: { title: "Traumwebstuhl-Stimme", description: "Ein Dateiname in voices ohne .breeze. Leer: der erste nach Namen, ohne eigene Stimme das mitgelieferte daily." },
     speechPitch: { title: 'Stimmhöhe', description: (a: number, b: number, c: number) => `low, mid und high sind ${a}, ${b} und ${c} Hz; custom nimmt die eigene Höhe.` },
     speechPitchHz: { title: 'Eigene Höhe' },

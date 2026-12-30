@@ -113,6 +113,7 @@ const ru: Translation<PetText> = {
     verifying: (file: string) => `Проверка ${file}`,
     mismatch: (sum: string) => `Контрольная сумма не совпадает: ${sum}…`,
     failed: (file: string, why: string) => `Не удалось загрузить ${file} (${why})`,
+    noSpace: (gb: string) => `Недостаточно места на диске: нужно ещё около ${gb} ГБ`,
     exitCode: (cmd: string, code: number | null, out: string) => `${cmd}, код выхода ${code}: ${out}`,
   },
 
@@ -195,7 +196,7 @@ const ru: Translation<PetText> = {
     refused: (why: string) => `DeepSeek отклонил запрос (${why}). Проверьте ключ и баланс. Пока звучат слоги.`,
     failed: (why: string) => `Не удалось получить голос: ${why}`,
     local: {
-      noFolder: "Папка для «Ткача снов» не указана. Пока звучат слоги.",
+      noFolder: "«Ткач снов» не скачан, и папка не указана. Пока звучат слоги.",
       missing: (what: string) => `В папке не найдено: ${what}. Пока звучат слоги.`,
       language: "«Ткач снов» говорит только на китайском и английском. Пока звучат слоги.",
       stopped: (why: string) => `«Ткач снов» не запустился или остановился (${why}). Пока звучат слоги.`,
@@ -308,7 +309,7 @@ const ru: Translation<PetText> = {
     panByPosition: { title: 'Панорама по положению', description: 'Звуки смещаются в сторону, где стоит Coo; если выключить, звучат по центру.' },
     speech: { title: 'Голос', description: 'Произносит слог на каждый символ, появляющийся в пузыре, вместо бормотания «Речи»; молчит, пока звуки «Речи» выключены.' },
     speechVoice: { title: "Кто читает", description: "syllables — короткие слоги, бесплатно. stella — женский голос DeepSeek, который читает сам текст на китайском, английском, японском и корейском; оплачивается по числу символов и использует ключ DeepSeek из чата. Если он не может прочитать, звучат слоги. local синтезирует речь на этом компьютере из вашей папки, на китайском и английском." },
-    speechLocalFolder: { title: "Папка «Ткача снов»", description: "Содержит breeze-server из Breeze-TTS-2.cpp и модель .gguf; свои голоса .breeze кладите в voices. Во время работы занимает около 3 ГБ видеопамяти и закрывается через 10 минут без чтения." },
+    speechLocalFolder: { title: "Папка «Ткача снов»", description: "Пусто: скачанный на странице настроек. В своей папке нужны breeze-server из Breeze-TTS-2.cpp и модель .gguf; свои голоса .breeze кладите в voices. Во время работы занимает около 3 ГБ видеопамяти и закрывается через 10 минут без чтения." },
     speechLocalVoice: { title: "Голос «Ткача снов»", description: "Имя файла в voices без .breeze. Пусто: первый по имени, а если своих нет — встроенный daily." },
     speechPitch: { title: 'Высота голоса', description: (a: number, b: number, c: number) => `low, mid и high — ${a}, ${b} и ${c} Гц; custom берёт свою высоту.` },
     speechPitchHz: { title: 'Своя высота' },

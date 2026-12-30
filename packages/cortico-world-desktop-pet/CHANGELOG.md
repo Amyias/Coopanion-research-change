@@ -1,5 +1,6 @@
 ## Unreleased
 
+- `speech.voice: local`: the `pet` panel's `installLoom` downloads breeze-server and the Breeze TTS 2 model (`src/runtime/loom.ts`, Windows and Linux x64), `cancelLoom` stops it, and the next one goes on from there. The Habits page shows the model's licence (`loomLicense`) and asks first. An empty `speech.localFolder` means this download.
 - The bubble's opening sound is left out while a natural voice reads (`speech.voice` other than `syllables`): the voice begins a moment later, so the sound stood alone before every line.
 - `speech.voice: local` reads with a voice that comes with the package, `daily`, when the folder has none of its own: from jingjing-voice by 萌音nya, for non-commercial use only (`src/speech/voices/CREDITS.md`).
 - `speech.voice: local` is called Dream Loom (织梦机) in the interface; the configuration keys stay.

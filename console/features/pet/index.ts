@@ -47,6 +47,7 @@ import { S as CUA } from '../cua/strings.ts';
 import { announceName } from '../bot-name.ts';
 import { scaleSlider } from 'cortico-world-desktop-pet/web/scale-slider.js';
 import { S } from './strings.ts';
+import { confirm } from '../../base/ui/overlay.ts';
 import { motionLevel } from '../../base/motion.ts';
 import { MOTION_GROUP, MOTION_KEY, useMotionChoice } from '../../base/motion-choice.ts';
 import type { MotionChoice } from 'cortico-world-desktop-pet/web/motion-level.js';
@@ -126,7 +127,10 @@ interface HabitState {
   typeKey?: KeyState;
   throughPauseKey?: KeyState;
   voiceProblem?: string | null;
+  loom?: LoomState;
 }
+/** What the local voice downloads; `done` counts what is already here. */
+interface LoomState { phase: 'absent' | 'working' | 'ready' | 'error'; done: number; total: number; detail: string | null; supported: boolean }
 type Habits = Required<Pick<HabitState, 'wake' | 'selfAdjust'>>;
 interface KeyState { enabled: boolean; hotkey: string; keyLabel: string; problem: string | null }
 
@@ -631,8 +635,44 @@ async function mount(ctx: PageContext): Promise<void> {
     if (localFolder.value === localFolder.dataset.saved) return;
     localFolder.dataset.saved = localFolder.value;
     void save(KEYS.speechLocalFolder, localFolder.value, SOUND_GROUP, localFolder);
+    renderSpeech();
   }, { signal });
   localFolder.addEventListener('keydown', (e) => { if (e.key === 'Enter') localFolder.blur(); }, { signal });
+  /** The local voice's download, offered while no folder of the person's own is set; the licence is shown and agreed to first. */
+  let loom: LoomState | null = null;
+  const loomStart = ui.button(S.loom.start, { size: 'sm', variant: 'primary', onClick: () => void startLoom() });
+  const loomStop = ui.button(S.loom.stop, { size: 'sm', onClick: () => void callPet('cancelLoom', [], loomStop) });
+  const loomText = ui.h('p', 'home-note'), loomDetail = ui.h('p', 'home-note');
+  const loomBox = ui.h('div', 'companion-switchbox companion-steps');
+  loomBox.append(loomStart, loomStop, loomText, loomDetail);
+  const gb = (n: number) => (n / 1e9).toFixed(2);
+  const renderLoom = () => {
+    if (!loom) return;
+    const { phase, done, total } = loom, failed = phase === 'error';
+    loomStart.hidden = phase === 'working' || phase === 'ready';
+    loomStop.hidden = phase !== 'working';
+    loomText.textContent = phase === 'ready' ? S.loom.ready
+      : phase === 'working' ? S.loom.working(String(Math.floor((done / total) * 100)), gb(done), gb(total))
+        : done > 0 ? S.loom.held(gb(done), gb(total)) : S.loom.size(gb(total));
+    loomDetail.textContent = failed ? S.loom.failed(loom.detail ?? '') : loom.detail ?? '';
+    loomDetail.classList.toggle('bad', failed);
+    loomDetail.hidden = !loomDetail.textContent;
+  };
+  const startLoom = async () => {
+    if (!loom) return;
+    loomStart.disabled = true;
+    try {
+      const license = await invokePanel<string>(PET_PAGE, 'pet', 'loomLicense', [], opts);
+      const body = ui.h('div', 'loom-ask'), text = ui.h('pre', 'loom-license', license);
+      const list = (items: readonly string[]) => { const ul = ui.h('ul'); ul.append(...items.map((x) => ui.h('li', null, x))); return ul; };
+      text.tabIndex = 0;
+      body.append(ui.h('p', null, S.loom.askLead(gb(loom.total))), list(S.loom.askParts), ui.h('p', null, S.loom.askTermsTitle), list(S.loom.askTerms), ui.h('p', null, S.loom.askFull), text);
+      const doc = root.ownerDocument;
+      if (await confirm({ doc, host: doc.body, signal }, { title: S.loom.askTitle, body, ok: S.loom.askOk })) await callPet('installLoom', [], loomStart);
+    } catch (err) {
+      if (!signal.aborted) problem(loomStart, errText(err));
+    } finally { loomStart.disabled = false; }
+  };
   /** A step picker with the custom number under it, shown while 自定义 is picked. */
   const stepPicker = (labels: Record<string, string>, levelKey: string, numKey: string, range: typeof SPEECH_PITCH, unit: string) => {
     let level = 'mid';
@@ -674,6 +714,8 @@ async function mount(ctx: PageContext): Promise<void> {
   };
   const pitch = stepPicker(S.speechPitchLevels, KEYS.speechPitch, KEYS.speechPitchHz, SPEECH_PITCH, 'Hz');
   const speed = stepPicker(S.speechSpeedLevels, KEYS.speechSpeed, KEYS.speechRate, SPEECH_RATE, S.speechRateUnit);
+  const loomRow = row(S.loom.title, loomBox);
+  loomRow.hidden = true;
   const localRow = row(S.speechLocalFolder, localFolder, S.speechLocalHint);
   localRow.hidden = true;
   const pitchRow = row(S.speechPitch, pitch.box);
@@ -688,6 +730,7 @@ async function mount(ctx: PageContext): Promise<void> {
     tryVoice.disabled = !audible;
     voiceRow.classList.toggle('is-off', !audible);
     localRow.hidden = voicePick !== 'local';
+    loomRow.hidden = localRow.hidden || !loom?.supported || !!localFolder.value;
     localFolder.disabled = !audible;
     localRow.classList.toggle('is-off', !audible);
     const syllables = audible && voicePick === 'syllables';
@@ -699,6 +742,7 @@ async function mount(ctx: PageContext): Promise<void> {
   speechSheet.body.append(
     row(S.speechTitle, speech.el, [S.speechHint, S.worldScope]),
     voiceRow,
+    loomRow,
     localRow,
     pitchRow,
     speedRow,
@@ -759,6 +803,7 @@ async function mount(ctx: PageContext): Promise<void> {
   function takeHabits(state: HabitState | null | undefined): void {
     voiceProblem.textContent = state?.voiceProblem ?? '';
     voiceProblem.hidden = !voiceProblem.textContent;
+    if (state?.loom) { loom = state.loom; renderLoom(); renderSpeech(); }
     if (state?.typeKey) typeKey.render(state.typeKey);
     if (state?.throughPauseKey) throughPauseKey.render(state.throughPauseKey);
     if (!state?.wake || !state.selfAdjust) return;

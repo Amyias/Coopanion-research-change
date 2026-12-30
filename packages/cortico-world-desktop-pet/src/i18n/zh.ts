@@ -125,6 +125,7 @@ export default {
     verifying: (file: string) => `校验 ${file}`,
     mismatch: (sum: string) => `校验不符：${sum}…`,
     failed: (file: string, why: string) => `${file} 下载失败（${why}）`,
+    noSpace: (gb: string) => `磁盘空间不够，还需要约 ${gb} GB`,
     exitCode: (cmd: string, code: number | null, out: string) => `${cmd} 退出码 ${code}：${out}`,
   },
 
@@ -212,7 +213,7 @@ export default {
     refused: (why: string) => `DeepSeek 拒绝了请求（${why}），请检查 Key 和余额。现在念短音节。`,
     failed: (why: string) => `没能取得语音：${why}`,
     local: {
-      noFolder: "还没有填写织梦机的文件夹。现在念短音节。",
+      noFolder: "织梦机还没有下载，也没有填写文件夹。现在念短音节。",
       missing: (what: string) => `文件夹里没有找到 ${what}。现在念短音节。`,
       language: "织梦机只会说中文和英语。现在念短音节。",
       stopped: (why: string) => `织梦机没能启动或中途停止（${why}）。现在念短音节。`,
@@ -333,7 +334,7 @@ export default {
     panByPosition: { title: '按位置分配左右声道', description: '声音偏向 Coo 所在的一侧，关闭后居中播放。' },
     speech: { title: '说话声', description: '开启后气泡逐字冒出时念出音节，代替「说话」类的叽咕声；「说话」类关掉时也不出声。' },
     speechVoice: { title: "声音", description: "syllables 念短音节，免费；stella 是 DeepSeek 的女声「海星」，读出原文，按字数收费，使用聊天的 DeepSeek Key，会说中文、英语、日语和韩语。没能读出时改念短音节。local 在这台电脑上合成语音，需要自备文件夹，会说中文和英语。" },
-    speechLocalFolder: { title: "织梦机文件夹", description: "装有 Breeze-TTS-2.cpp 的 breeze-server 和一个 .gguf 模型；voices 里可以放自己的 .breeze 声音。运行时约占 3GB 显存，10 分钟没有念文字时关闭。" },
+    speechLocalFolder: { title: "织梦机文件夹", description: "留空时用设置页下载的。自己的文件夹里要有 Breeze-TTS-2.cpp 的 breeze-server 和一个 .gguf 模型；voices 里可以放自己的 .breeze 声音。运行时约占 3GB 显存，10 分钟没有念文字时关闭。" },
     speechLocalVoice: { title: "织梦机的声音", description: "voices 里的文件名，不含 .breeze；留空时用按名称排在最前的一个，一个都没有时用附带的 daily。" },
     speechPitch: { title: '说话声音高', description: (a: number, b: number, c: number) => `low、mid、high 依次为 ${a}、${b}、${c} Hz；custom 用自定义音高。` },
     speechPitchHz: { title: '自定义音高' },

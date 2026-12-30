@@ -107,6 +107,7 @@ const it: Translation<PetText> = {
     verifying: (file: string) => `Verifica di ${file}`,
     mismatch: (sum: string) => `Checksum non corrispondente: ${sum}…`,
     failed: (file: string, why: string) => `Download di ${file} non riuscito (${why})`,
+    noSpace: (gb: string) => `Spazio su disco insufficiente: servono ancora circa ${gb} GB`,
     exitCode: (cmd: string, code: number | null, out: string) => `${cmd} codice di uscita ${code}: ${out}`,
   },
 
@@ -189,7 +190,7 @@ const it: Translation<PetText> = {
     refused: (why: string) => `DeepSeek ha rifiutato la richiesta (${why}). Controlla la chiave e il saldo. Per ora si usano le sillabe.`,
     failed: (why: string) => `Impossibile ottenere la voce: ${why}`,
     local: {
-      noFolder: "Nessuna cartella impostata per il Telaio dei sogni. Per ora si usano le sillabe.",
+      noFolder: "Il Telaio dei sogni non è scaricato e non è impostata alcuna cartella. Per ora si usano le sillabe.",
       missing: (what: string) => `${what} non è stato trovato nella cartella. Per ora si usano le sillabe.`,
       language: "Il Telaio dei sogni parla solo cinese e inglese. Per ora si usano le sillabe.",
       stopped: (why: string) => `Il Telaio dei sogni non si è avviato o si è fermato (${why}). Per ora si usano le sillabe.`,
@@ -302,7 +303,7 @@ const it: Translation<PetText> = {
     panByPosition: { title: 'Bilanciamento in base alla posizione', description: 'I suoni pendono verso il lato in cui si trova Coo; disattivato, suonano al centro.' },
     speech: { title: 'Voce', description: 'Pronuncia una sillaba per ogni carattere che appare in un fumetto, al posto del borbottio di Parlare; tace mentre i suoni Parlare sono spenti.' },
     speechVoice: { title: "Tipo di voce", description: "syllables pronuncia brevi sillabe, gratis. stella è una voce femminile di DeepSeek che legge il testo vero e proprio in cinese, inglese, giapponese e coreano; si paga a carattere e usa la chiave DeepSeek della chat. Quando non può leggere, subentrano le sillabe. local genera la voce su questo computer da una tua cartella, in cinese e inglese." },
-    speechLocalFolder: { title: "Cartella del Telaio dei sogni", description: "Contiene breeze-server di Breeze-TTS-2.cpp e un modello .gguf; le tue voci .breeze vanno in voices. Quando è attivo usa circa 3 GB di memoria video e si chiude dopo 10 minuti senza leggere." },
+    speechLocalFolder: { title: "Cartella del Telaio dei sogni", description: "Vuoto: quello scaricato nella pagina delle impostazioni. Una cartella tua contiene breeze-server di Breeze-TTS-2.cpp e un modello .gguf; le tue voci .breeze vanno in voices. Quando è attivo usa circa 3 GB di memoria video e si chiude dopo 10 minuti senza leggere." },
     speechLocalVoice: { title: "Voce del Telaio dei sogni", description: "Un nome di file in voices, senza .breeze. Vuoto: il primo per nome, o daily, la voce inclusa, se non ce ne sono." },
     speechPitch: { title: 'Altezza della voce', description: (a: number, b: number, c: number) => `low, mid e high sono ${a}, ${b} e ${c} Hz; custom usa l'altezza personalizzata.` },
     speechPitchHz: { title: 'Altezza personalizzata' },

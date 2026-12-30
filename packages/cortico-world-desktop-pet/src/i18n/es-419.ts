@@ -107,6 +107,7 @@ const es419: Translation<PetText> = {
     verifying: (file: string) => `Verificando ${file}`,
     mismatch: (sum: string) => `La suma de verificación no coincide: ${sum}…`,
     failed: (file: string, why: string) => `No se pudo descargar ${file} (${why})`,
+    noSpace: (gb: string) => `No hay suficiente espacio en el disco: se necesitan unos ${gb} GB más`,
     exitCode: (cmd: string, code: number | null, out: string) => `${cmd} código de salida ${code}: ${out}`,
   },
 
@@ -189,7 +190,7 @@ const es419: Translation<PetText> = {
     refused: (why: string) => `DeepSeek rechazó la solicitud (${why}). Revisa la clave y el saldo. Por ahora se usan sílabas.`,
     failed: (why: string) => `No se pudo obtener la voz: ${why}`,
     local: {
-      noFolder: "No hay una carpeta para el Telar de sueños. Por ahora se usan sílabas.",
+      noFolder: "El Telar de sueños no está descargado y no hay una carpeta indicada. Por ahora se usan sílabas.",
       missing: (what: string) => `No se encontró ${what} en la carpeta. Por ahora se usan sílabas.`,
       language: "El Telar de sueños solo habla chino e inglés. Por ahora se usan sílabas.",
       stopped: (why: string) => `El Telar de sueños no se inició o se detuvo (${why}). Por ahora se usan sílabas.`,
@@ -302,7 +303,7 @@ const es419: Translation<PetText> = {
     panByPosition: { title: 'Panorama según la posición', description: 'Los sonidos se inclinan hacia el lado donde está Coo; desactivado, suenan al centro.' },
     speech: { title: 'Voz', description: 'Dice una sílaba por cada carácter que aparece en un globo, en lugar del balbuceo de Habla; calla mientras los sonidos de Habla están desactivados.' },
     speechVoice: { title: "Tipo de voz", description: "syllables dice sílabas cortas, gratis. stella es una voz femenina de DeepSeek que lee el texto tal cual en chino, inglés, japonés y coreano; se cobra por carácter y usa la clave de DeepSeek del chat. Cuando no puede leer, siguen las sílabas. local genera la voz en esta computadora con una carpeta tuya, en chino e inglés." },
-    speechLocalFolder: { title: "Carpeta del Telar de sueños", description: "Contiene breeze-server de Breeze-TTS-2.cpp y un modelo .gguf; tus propias voces .breeze van en voices. Mientras funciona usa unos 3 GB de memoria de video y se cierra tras 10 minutos sin leer." },
+    speechLocalFolder: { title: "Carpeta del Telar de sueños", description: "Vacío: el que se descargó en la página de configuración. Una carpeta propia contiene breeze-server de Breeze-TTS-2.cpp y un modelo .gguf; tus propias voces .breeze van en voices. Mientras funciona usa unos 3 GB de memoria de video y se cierra tras 10 minutos sin leer." },
     speechLocalVoice: { title: "Voz del Telar de sueños", description: "Un nombre de archivo de voices, sin .breeze. Vacío: el primero por nombre, o daily, la voz incluida, si no hay ninguno." },
     speechPitch: { title: 'Tono de la voz', description: (a: number, b: number, c: number) => `low, mid y high son ${a}, ${b} y ${c} Hz; custom usa el tono personalizado.` },
     speechPitchHz: { title: 'Tono personalizado' },

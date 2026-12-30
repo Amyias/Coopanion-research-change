@@ -45,6 +45,7 @@ import { PetServer, type PageMessage } from './server.ts';
 import { StatusTracker, type DescribeTool } from './status.ts';
 import { WindowHost, resolveHostCommand } from './window-host.ts';
 import { describeHostReason } from './host-reason.ts';
+import { LoomSlot, type LoomSpec } from './runtime/loom.ts';
 import { RuntimeStore, type ModelSpec } from './runtime/store.ts';
 import { SENSEVOICE, SherpaAsr, WHISPER, type SherpaModelKind, type SherpaModule, type SherpaState } from './asr/sherpa.ts';
 import { SystemRecognizer, systemRecognizerSupported, type SystemRecognizerState, type SystemSentence } from './asr/system-recognizer.ts';
@@ -262,6 +263,8 @@ export interface DesktopPetWorldOptions {
   loadSherpa?: () => SherpaModule;
   /** The speech models to download; tests pass small ones. */
   funasrModel?: ModelSpec;
+  /** What the local voice downloads; tests pass a small one. */
+  loom?: LoomSpec;
   whisperModel?: ModelSpec;
   /** The transcription service's API Key, read at each request, and where the voice panel saves a new one; absent, there is none. */
   asrApiKey?: () => string;
@@ -446,6 +449,7 @@ export class DesktopPetWorld implements World {
   /** The tray's "click through": every click passes through the pet window. Not saved: it lasts until the Core stops. */
   private clickThrough = false;
   private readonly store: RuntimeStore;
+  private readonly loom: LoomSlot;
   private funasr: SherpaAsr | null = null;
   private whisper: SherpaAsr | null = null;
   private system: SystemRecognizer | null = null;
@@ -586,6 +590,7 @@ export class DesktopPetWorld implements World {
     this.segmenter = new Segmenter(this.segmentConfig(), FRAME_MS);
     this.segmenter.setSink(this.sink);
     this.store = new RuntimeStore({ runtimesRoot: opts.runtimesRoot, modelsDir: opts.modelsDir, fetchImpl: opts.fetchImpl, funasrModel: opts.funasrModel, whisperModel: opts.whisperModel, text: () => this.ui });
+    this.loom = new LoomSlot(opts.modelsDir, () => this.ui.store, opts.fetchImpl, opts.loom);
     const { documentsDir } = this.opts;
     this.documents = documentsDir ? new Documents({
       dir: documentsDir, key: () => this.opts.deepseekKey?.() ?? '', baseUrl: this.opts.deepseekTools, text: () => this.t.documents,
@@ -901,6 +906,8 @@ export class DesktopPetWorld implements World {
     this.sayImages.clear();
     await this.windowHost?.stop();
     await this.localVoice.stop();
+    // not waited for: a file being checked may take seconds more
+    void this.loom.cancel();
     await this.funasr?.stop();
     await this.whisper?.stop();
     await this.system?.stop();
@@ -1135,8 +1142,9 @@ export class DesktopPetWorld implements World {
     return voice && this.voiceProblem() === null && (voice !== 'local' || this.localVoice.ready) ? voice : null;
   }
 
+  /** The person's own folder comes before the downloaded one. */
   private localVoiceSettings(): LocalVoiceSettings {
-    return { folder: this.cfg.speech.localFolder ?? '', voice: this.cfg.speech.localVoice ?? '' };
+    return { folder: this.cfg.speech.localFolder || (this.loom.ready ? this.loom.dir : ''), voice: this.cfg.speech.localVoice ?? '' };
   }
 
   /** The local voice is picked and its line would be heard. */
@@ -2854,6 +2862,10 @@ export class DesktopPetWorld implements World {
         // the tray's "click through": kept for this run only, and sent again to a window that reconnects
         case 'setClickThrough': this.setClickThrough(args[0] === true); return this.petState();
         case 'installElectron': void this.store.electron.install(); return this.petState();
+        // the Habits page shows the licence first and downloads after the person agreed
+        case 'loomLicense': return this.loom.license;
+        case 'installLoom': void this.loom.install(); return this.petState();
+        case 'cancelLoom': await this.loom.cancel(); return this.petState();
         // the Habits page's custom picks (/api/config writes no list or map): `custom` and its picks in one write, as the person's change
         case 'setWakeKinds': {
           const picked = Array.isArray(args[0]) ? args[0] as unknown[] : [];
@@ -2989,6 +3001,7 @@ export class DesktopPetWorld implements World {
       screen: this.screen,
       /** Why the natural voice picked for the speech cannot read, in the app language. */
       voiceProblem: this.voicePicked() ? this.voiceProblem() : null,
+      loom: { ...this.loom.state(), supported: this.loom.supported },
       /** The Habits page's two rows, legacy values read as they now mean. */
       wake: { wakeOn: this.cfg.touch.wakeOn, wakeKinds: this.cfg.touch.wakeKinds },
       selfAdjust: { mode: selfAdjustMode(this.cfg.selfAdjust), custom: this.selfCustom() },

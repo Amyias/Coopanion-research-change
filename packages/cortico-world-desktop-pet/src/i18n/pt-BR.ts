@@ -107,6 +107,7 @@ const ptBR: Translation<PetText> = {
     verifying: (file: string) => `Verificando ${file}`,
     mismatch: (sum: string) => `A soma de verificação não confere: ${sum}…`,
     failed: (file: string, why: string) => `Falha ao baixar ${file} (${why})`,
+    noSpace: (gb: string) => `Espaço em disco insuficiente: faltam cerca de ${gb} GB`,
     exitCode: (cmd: string, code: number | null, out: string) => `${cmd} código de saída ${code}: ${out}`,
   },
 
@@ -189,7 +190,7 @@ const ptBR: Translation<PetText> = {
     refused: (why: string) => `A DeepSeek recusou a solicitação (${why}). Verifique a chave e o saldo. Por enquanto são usadas sílabas.`,
     failed: (why: string) => `Não foi possível obter a voz: ${why}`,
     local: {
-      noFolder: "Nenhuma pasta definida para o Tear de sonhos. Por enquanto são usadas sílabas.",
+      noFolder: "O Tear de sonhos não foi baixado e nenhuma pasta foi definida. Por enquanto são usadas sílabas.",
       missing: (what: string) => `${what} não foi encontrado na pasta. Por enquanto são usadas sílabas.`,
       language: "O Tear de sonhos só fala chinês e inglês. Por enquanto são usadas sílabas.",
       stopped: (why: string) => `O Tear de sonhos não iniciou ou parou (${why}). Por enquanto são usadas sílabas.`,
@@ -302,7 +303,7 @@ const ptBR: Translation<PetText> = {
     panByPosition: { title: 'Panorama pela posição', description: 'Os sons pendem para o lado onde o Coo está; desligado, tocam no centro.' },
     speech: { title: 'Voz', description: 'Diz uma sílaba a cada caractere que aparece num balão, no lugar do balbucio de Fala; fica muda enquanto os sons de Fala estão desligados.' },
     speechVoice: { title: "Tipo de voz", description: "syllables diz sílabas curtas, de graça. stella é uma voz feminina da DeepSeek que lê o próprio texto em chinês, inglês, japonês e coreano; é cobrada por caractere e usa a chave da DeepSeek do chat. Quando ela não consegue ler, as sílabas assumem. local gera a voz neste computador com uma pasta sua, em chinês e inglês." },
-    speechLocalFolder: { title: "Pasta do Tear de sonhos", description: "Contém o breeze-server do Breeze-TTS-2.cpp e um modelo .gguf; suas próprias vozes .breeze ficam em voices. Em uso, ocupa cerca de 3 GB de memória de vídeo e fecha após 10 minutos sem ler." },
+    speechLocalFolder: { title: "Pasta do Tear de sonhos", description: "Vazio: o baixado na página de configurações. Uma pasta sua contém o breeze-server do Breeze-TTS-2.cpp e um modelo .gguf; suas próprias vozes .breeze ficam em voices. Em uso, ocupa cerca de 3 GB de memória de vídeo e fecha após 10 minutos sem ler." },
     speechLocalVoice: { title: "Voz do Tear de sonhos", description: "Um nome de arquivo em voices, sem .breeze. Vazio: o primeiro por nome, ou daily, a voz incluída, se não houver nenhum." },
     speechPitch: { title: 'Tom da voz', description: (a: number, b: number, c: number) => `low, mid e high são ${a}, ${b} e ${c} Hz; custom usa o tom personalizado.` },
     speechPitchHz: { title: 'Tom personalizado' },

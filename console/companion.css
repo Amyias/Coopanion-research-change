@@ -310,4 +310,6 @@ input:where([type="checkbox"], [type="radio"]):where(:not(.pet-switch, .companio
 /* the dialog before computer use is turned on (features/cua) */
 .cua-risk-lead { margin: 0 0 10px; color: var(--ink); }
 .cua-risks { margin: 0 0 12px; padding-left: 1.3em; list-style: disc; display: flex; flex-direction: column; gap: 6px; color: var(--danger); line-height: 1.55; }
+.loom-ask { display: flex; flex-direction: column; gap: 8px; line-height: 1.55; & p { margin: 0; } & ul { margin: 0; padding-left: 1.3em; list-style: disc; } }
+.loom-license { max-height: 200px; margin: 0 0 14px; padding: 10px; overflow: auto; border: 1px solid var(--line); border-radius: 8px; font-size: 12px; white-space: pre-wrap; user-select: text; }
 .cua-risk-note { margin: 0 0 14px; font-size: 13px; color: var(--ink-soft); }

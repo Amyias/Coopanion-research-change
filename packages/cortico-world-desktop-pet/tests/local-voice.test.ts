@@ -3,11 +3,11 @@
  * script that answers as breeze-server does. The page's `POST /api/voice` → that program → the audio streamed back.
  */
 import { afterEach, describe, expect, it } from 'vitest';
-import { copyFileSync, existsSync, linkSync, mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
+import { copyFileSync, existsSync, linkSync, mkdirSync, mkdtempSync, readFileSync, renameSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { DESKTOP_PET_DEFAULTS, type DesktopPetConfigSection } from '../src/config.ts';
-import { DesktopPetWorld } from '../src/world.ts';
+import { DesktopPetWorld, type DesktopPetWorldOptions } from '../src/world.ts';
 import { petText } from '../src/i18n/index.ts';
 import { IDLE_MS, LocalVoice, findLocalVoice } from '../src/speech/local-voice.ts';
 import { FakeHost } from './helpers/fake-host.ts';
@@ -62,7 +62,7 @@ async function until(ok: () => boolean | Promise<boolean>): Promise<void> {
   throw new Error('never happened');
 }
 
-async function setup(localFolder: string, change: (cfg: DesktopPetConfigSection) => void = () => {}) {
+async function setup(localFolder: string, change: (cfg: DesktopPetConfigSection) => void = () => {}, opts: Partial<DesktopPetWorldOptions> = {}) {
   const cfg = structuredClone(DESKTOP_PET_DEFAULTS);
   Object.assign(cfg, { enabled: true, port: 0 });
   cfg.window.enabled = false;
@@ -71,7 +71,7 @@ async function setup(localFolder: string, change: (cfg: DesktopPetConfigSection)
   change(cfg);
   const dir = mkdtempSync(join(tmpdir(), 'pet-voice-'));
   const world = new DesktopPetWorld({
-    cfg, timezone: 'Asia/Shanghai', persist: () => {}, runtimesRoot: () => join(dir, 'rt'), modelsDir: () => join(dir, 'm'),
+    cfg, timezone: 'Asia/Shanghai', persist: () => {}, runtimesRoot: () => join(dir, 'rt'), modelsDir: () => join(dir, 'm'), ...opts,
   });
   Object.defineProperty(world, 'onDesktop', { get: () => true });
   await world.start(new FakeHost());
@@ -153,6 +153,21 @@ describe('the local voice', () => {
     expect(JSON.parse(lines(dir, 'calls')[0]!)).toMatchObject({ voice_id: 'daily' });
     const found = findLocalVoice({ folder: dir, voice: 'daily' });
     expect('voices' in found && existsSync(join(found.voices, 'CREDITS.md'))).toBe(true);
+  });
+
+  it('reads with the downloaded program and model while no folder is set', async () => {
+    const root = mkdtempSync(join(tmpdir(), 'pet-loom-')), own = folder(SERVER, []);
+    renameSync(own, join(root, 'dream-loom'));
+    cleanup.push(() => rmSync(root, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 }));
+    const file = { name: 'model/m.gguf', bytes: Buffer.byteLength(SERVER), sha256: '', sources: [] };
+    const loom = { version: '1', program: { [`${process.platform}-${process.arch}`]: file }, model: file };
+    const { world, tryIt } = await setup('', () => {}, { modelsDir: () => root, loom });
+    expect(world.petState()).toMatchObject({ voiceProblem: t.local.noFolder, loom: { phase: 'absent', supported: true } });
+    mkdirSync(join(root, 'dream-loom', 'breeze-tts-2-cpp-1'));
+    expect(world.petState()).toMatchObject({ voiceProblem: null, loom: { phase: 'ready' } });
+    await tryIt();
+    expect(JSON.parse(lines(join(root, 'dream-loom'), 'calls')[0]!)).toMatchObject({ voice_id: 'daily' });
+    expect(await world.webUi().invoke!('pet', 'loomLicense', [])).toContain('NON-COMMERCIAL');
   });
 
   it('ends after IDLE_MS without a line', async () => {

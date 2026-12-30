@@ -89,7 +89,7 @@ export interface SpeechSettings {
   /** Bubbles are read out in place of the babble. */
   enabled: boolean;
   voice: SpeechVoice;
-  /** The folder with breeze-server, its model and its voices, for `local`; '' = not set up. */
+  /** The folder with breeze-server, its model and its voices, for `local`; '' = the downloaded one (`src/runtime/loom.ts`). */
   localFolder: string;
   /** The voice in that folder's `voices`, by file name without `.breeze`; '' = the first by name, or the package's own when there is none. */
   localVoice: string;

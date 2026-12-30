@@ -127,6 +127,7 @@ const en: PetText = {
     verifying: (file: string) => `Verifying ${file}`,
     mismatch: (sum: string) => `Checksum mismatch: ${sum}…`,
     failed: (file: string, why: string) => `${file} failed to download (${why})`,
+    noSpace: (gb: string) => `Not enough disk space: about ${gb} GB more is needed`,
     exitCode: (cmd: string, code: number | null, out: string) => `${cmd} exit code ${code}: ${out}`,
   },
 
@@ -213,7 +214,7 @@ const en: PetText = {
     refused: (why: string) => `DeepSeek refused the request (${why}). Check the key and the balance. Syllables are used for now.`,
     failed: (why: string) => `Could not get the voice: ${why}`,
     local: {
-      noFolder: "No folder is set for Dream Loom. Syllables are used for now.",
+      noFolder: "Dream Loom is not downloaded and no folder is set. Syllables are used for now.",
       missing: (what: string) => `${what} was not found in the folder. Syllables are used for now.`,
       language: "Dream Loom speaks Chinese and English only. Syllables are used for now.",
       stopped: (why: string) => `Dream Loom did not start or stopped (${why}). Syllables are used for now.`,
@@ -332,7 +333,7 @@ const en: PetText = {
     panByPosition: { title: 'Pan by position', description: 'Sounds lean toward the side Coo stands on; off, they play centered.' },
     speech: { title: 'Speech', description: 'Reads out a syllable as each character appears in a bubble, in place of the Talking babble; silent while Talking sounds are off.' },
     speechVoice: { title: "Voice", description: "syllables reads short syllables, free of charge. stella is a female DeepSeek voice that reads the actual text in Chinese, English, Japanese and Korean; it is charged by the character and uses the chat DeepSeek key. Syllables take over whenever it cannot read. local synthesizes speech on this computer from a folder you provide, in Chinese and English." },
-    speechLocalFolder: { title: "Dream Loom folder", description: "Holds breeze-server of Breeze-TTS-2.cpp and a .gguf model; .breeze voices of your own go in voices. Uses about 3 GB of video memory while it runs and closes after 10 minutes without reading." },
+    speechLocalFolder: { title: "Dream Loom folder", description: "Empty: the one downloaded in the settings page. A folder of your own holds breeze-server of Breeze-TTS-2.cpp and a .gguf model; .breeze voices of your own go in voices. Uses about 3 GB of video memory while it runs and closes after 10 minutes without reading." },
     speechLocalVoice: { title: "Dream Loom voice", description: "A file name in voices, without .breeze. Empty: the first by name, or the supplied daily when there is none." },
     speechPitch: { title: 'Speech pitch', description: (a: number, b: number, c: number) => `low, mid and high are ${a}, ${b} and ${c} Hz; custom uses the custom pitch.` },
     speechPitchHz: { title: 'Custom pitch' },
