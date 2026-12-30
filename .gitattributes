@@ -3,3 +3,4 @@
 *.cmd text eol=crlf
 app/shims/corepack text eol=lf
 app/shims/node text eol=lf
+*.breeze binary

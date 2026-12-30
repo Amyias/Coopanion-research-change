@@ -178,7 +178,7 @@ Coo 显示在桌面上时，穿默认装扮的导入形象在预览里先显示�
 
 <p align="center"><img src="image/README/dress-zh.png" alt="装扮：Coo 配色、帽子和配件" width="960"></p>
 
-在「习惯 → 音效」里可以选要响的声音、调桌宠所有声音的音量，还可以让声音跟着 Coo 在屏幕上的位置偏左或偏右。打开「说话声 → 念出气泡文字」后，Coo 出字时会念出一串短音节，代替原来的说话音效，音高和语速都能调。「声音」选「海星（女声）」时，由 DeepSeek 的自然语音读出原文，文字跟着声音出现；它会说中文、英语、日语和韩语，按字数收费，没能读出时改念短音节。选「织梦机」时在这台电脑上合成：需要自备一个文件夹，里面有 [Breeze-TTS-2.cpp](https://github.com/HoppouAI/Breeze-TTS-2.cpp) 的 `breeze-server`、一个 `.gguf` 模型和 `voices/<名字>.breeze`（Coopanion 都不附带），显卡要有约 3GB 空闲显存。它会说中文和英语，不发送文字，你跟 Coo 说话时启动，10 分钟没有念文字时关闭。这些设置只管桌宠的声音，其他 World 的声音在它们自己的页面里设置。
+在「习惯 → 音效」里可以选要响的声音、调桌宠所有声音的音量，还可以让声音跟着 Coo 在屏幕上的位置偏左或偏右。打开「说话声 → 念出气泡文字」后，Coo 出字时会念出一串短音节，代替原来的说话音效，音高和语速都能调。「声音」选「海星（女声）」时，由 DeepSeek 的自然语音读出原文，文字跟着声音出现；它会说中文、英语、日语和韩语，按字数收费，没能读出时改念短音节。选「织梦机」时在这台电脑上合成：需要自备一个文件夹，里面有 [Breeze-TTS-2.cpp](https://github.com/HoppouAI/Breeze-TTS-2.cpp) 的 `breeze-server`、一个 `.gguf` 模型（Coopanion 都不附带），也可以在 `voices/` 里放自己的 `.breeze` 声音；显卡要有约 3GB 空闲显存。它会说中文和英语，不发送文字，你跟 Coo 说话时启动，10 分钟没有念文字时关闭。这些设置只管桌宠的声音，其他 World 的声音在它们自己的页面里设置。
 
 <p align="center"><img src="image/README/habits-zh.png" alt="习惯：桌宠音量、左右声道与说话声配置" width="960"></p>
 
@@ -362,6 +362,8 @@ Coopanion 用系统代理（HTTP 或 HTTPS 代理，SOCKS 代理不生效），�
 
 <a href="https://github.com/Amyias/Coopanion-research-change/graphs/contributors"><img src="https://contrib.rocks/image?repo=Amyias/Coopanion-research-change" alt="Coopanion 的贡献者"></a>
 
+织梦机附带的日常声来自 B 站 [@萌音nya](https://space.bilibili.com/548945918) 的 [jingjing-voice](https://github.com/mynya/jingjing-voice)，按原作者的许可转载，只限非商业使用。
+
 也谢谢在 Issue、QQ 群和 Discord 里报问题、提建议的各位。
 
 Coopanion 用 [Cortico](https://github.com/Pal-AI-Lab/Cortico) 组装：Cortico Core + Cormini Persona + [桌宠 World](packages/cortico-world-desktop-pet)（含电脑操作）。
@@ -379,4 +381,4 @@ Coopanion 用 [Cortico](https://github.com/Pal-AI-Lab/Cortico) 组装：Cortico 
 
 [AGPL-3.0-or-later](LICENSE)，按第 7 条附加许可：允许与 Steam 版加载的 Steamworks API 库链接。Steam 版是单独授权的发行版：版权方依据[贡献者许可协议](CLA.md)按它自己的条款授权，不按 AGPL 发布；本仓库的源码和 GitHub 上的版本仍是 AGPL。0.1.10 及之前发布的版本是 MIT。框架 Cortico 是 MIT，以子模块随附。提 PR 前请看 [CONTRIBUTING.md](CONTRIBUTING.md)，第一次提交需要签[贡献者许可协议](CLA.md)。
 
-大肥鱼形象和哈基米形象（`packages/cortico-world-desktop-pet/web/whale/`、`web/kitten/` 下的贴图）不在 AGPL 授权范围内，来源和各家标志的说明见[桌宠 World 的第三方声明](packages/cortico-world-desktop-pet/THIRD_PARTY_NOTICES.md)。随附或运行时下载的第三方组件：Electron（MIT）、Cortico（MIT）、sherpa-onnx（Apache-2.0）、FunASR 的 SenseVoiceSmall 模型（[FunASR 模型开源协议](https://github.com/modelscope/FunASR/blob/main/MODEL_LICENSE)，用到时下载）、OpenAI 的 Whisper small 模型（MIT，用到时下载）、koffi（MIT）、jpeg-js（BSD-3-Clause）、pnpm（MIT），Windows 版还带有 Git for Windows 的 MinGit（GPL-2.0）；各家模型服务的标志取自 [lobe-icons](https://github.com/lobehub/lobe-icons)（MIT，标志归各自公司所有，只用来标明是哪家服务）。
+大肥鱼形象和哈基米形象（`packages/cortico-world-desktop-pet/web/whale/`、`web/kitten/` 下的贴图）和织梦机附带的声音（`src/speech/voices/`，只限非商业使用）不在 AGPL 授权范围内，来源和各家标志的说明见[桌宠 World 的第三方声明](packages/cortico-world-desktop-pet/THIRD_PARTY_NOTICES.md)。随附或运行时下载的第三方组件：Electron（MIT）、Cortico（MIT）、sherpa-onnx（Apache-2.0）、FunASR 的 SenseVoiceSmall 模型（[FunASR 模型开源协议](https://github.com/modelscope/FunASR/blob/main/MODEL_LICENSE)，用到时下载）、OpenAI 的 Whisper small 模型（MIT，用到时下载）、koffi（MIT）、jpeg-js（BSD-3-Clause）、pnpm（MIT），Windows 版还带有 Git for Windows 的 MinGit（GPL-2.0）；各家模型服务的标志取自 [lobe-icons](https://github.com/lobehub/lobe-icons)（MIT，标志归各自公司所有，只用来标明是哪家服务）。

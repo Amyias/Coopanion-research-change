@@ -146,6 +146,15 @@ describe('the local voice', () => {
     expect(world.petState().voiceProblem).toBeNull();
   });
 
+  it('reads with the voice that comes with the package when the folder has none of its own', async () => {
+    const dir = folder(SERVER, []);
+    const { tryIt } = await setup(dir);
+    await tryIt();
+    expect(JSON.parse(lines(dir, 'calls')[0]!)).toMatchObject({ voice_id: 'daily' });
+    const found = findLocalVoice({ folder: dir, voice: 'daily' });
+    expect('voices' in found && existsSync(join(found.voices, 'CREDITS.md'))).toBe(true);
+  });
+
   it('ends after IDLE_MS without a line', async () => {
     const settings = { folder: folder(), voice: '' };
     let now = 0;

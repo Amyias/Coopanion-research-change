@@ -91,7 +91,7 @@ export interface SpeechSettings {
   voice: SpeechVoice;
   /** The folder with breeze-server, its model and its voices, for `local`; '' = not set up. */
   localFolder: string;
-  /** The voice in that folder's `voices`, by file name without `.breeze`; '' = the first by name. */
+  /** The voice in that folder's `voices`, by file name without `.breeze`; '' = the first by name, or the package's own when there is none. */
   localVoice: string;
   /** Pitch and speed of the syllables. */
   pitch: SpeechLevel;

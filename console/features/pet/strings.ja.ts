@@ -81,7 +81,7 @@ export const S: Partial<typeof en> = {
   speechVoices: { syllables: "短い音節", stella: "Stella（女性）", local: "夢織り機" } as Record<string, string>,
   speechVoiceHint: "Stella は DeepSeek の自然な音声で、吹き出しの文章をそのまま読みます。文章は DeepSeek に送られ、文字数に応じて残高から引かれます。短い音節は無料です。読めないときは短い音節に切り替わります。",
   speechLocalFolder: "夢織り機のフォルダー",
-  speechLocalHint: "Breeze-TTS-2.cpp の breeze-server、.gguf モデル、voices フォルダー内の .breeze 音声が必要です。音声はこのパソコンで合成され、文章は送信されません。中国語と英語に対応します。動作中はビデオメモリを約 3GB 使い、10 分間読み上げがないと終了します。起動するまでは短い音節で読みます。",
+  speechLocalHint: "Breeze-TTS-2.cpp の breeze-server と .gguf モデルが必要です。自分の .breeze 音声は voices フォルダーに入れます。ないときは付属の声で読みます。付属の声は Bilibili の @萌音nya さんの jingjing-voice によるもので、非営利目的に限ります。音声はこのパソコンで合成され、文章は送信されません。中国語と英語に対応します。動作中はビデオメモリを約 3GB 使い、10 分間読み上げがないと終了します。起動するまでは短い音節で読みます。",
   speechTry: "試聴",
   speechTryHint: "「試聴」を押すと、Coo がデスクトップで一言話します。Stella の場合はこの一言も課金されます。夢織り機の場合、最初の試聴は起動を待つため、1 分ほどかかることがあります。",
   speechPitch: '高さ',

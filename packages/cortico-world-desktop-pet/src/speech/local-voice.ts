@@ -1,6 +1,7 @@
 /**
  * Coo's voice synthesized on this computer: breeze-server of Breeze-TTS-2.cpp reads a bubble's text, streamed as 24 kHz
- * 16-bit mono PCM. The person's folder holds the program, a `.gguf` model and `voices/<name>.breeze`.
+ * 16-bit mono PCM. The person's folder holds the program, a `.gguf` model and, for voices of their own,
+ * `voices/<name>.breeze`; without one the voice in `./voices` reads (its author and terms: `voices/CREDITS.md`).
  *
  * The program takes seconds to load and about 3 GB of video memory while it runs, so it starts with `warm()` and ends
  * after IDLE_MS without a line. Until `ready`, the syllables read.
@@ -16,6 +17,8 @@ import { childExecArgv } from 'cortico/extensions/runtime.ts';
 import { VoiceClips, VoiceError, spokenText } from './deepseek-voice.ts';
 
 const CHILD_FILE = fileURLToPath(new URL('./local-voice-child.ts', import.meta.url));
+/** The voice that comes with the package. */
+const OWN_VOICES = fileURLToPath(new URL('./voices/', import.meta.url));
 const PROGRAM = process.platform === 'win32' ? 'breeze-server.exe' : 'breeze-server';
 /** The app languages the model speaks. */
 const SPOKEN = new Set<Language>(['zh', 'zh-Hant', 'en']);
@@ -56,9 +59,11 @@ export function findLocalVoice({ folder, voice }: LocalVoiceSettings): Found {
   if (!program) return { missing: PROGRAM };
   const model = find(folder, (n) => /\.gguf$/i.test(n));
   if (!model) return { missing: '.gguf' };
-  const voices = join(folder, 'voices');
-  const saved = find(voices, (n) => (voice ? n === `${voice}.breeze` : n.endsWith('.breeze')), 0);
-  return saved ? { program, model, voices, voice: basename(saved, '.breeze') } : { missing: `voices/${voice || '*'}.breeze` };
+  for (const voices of [join(folder, 'voices'), OWN_VOICES]) {
+    const saved = find(voices, (n) => (voice ? n === `${voice}.breeze` : n.endsWith('.breeze')), 0);
+    if (saved) return { program, model, voices, voice: basename(saved, '.breeze') };
+  }
+  return { missing: `voices/${voice}.breeze` };
 }
 
 function freePort(): Promise<number> {

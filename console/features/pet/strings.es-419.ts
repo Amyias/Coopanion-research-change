@@ -81,7 +81,7 @@ export const S: Partial<typeof en> = {
   speechVoices: { syllables: "Sílabas", stella: "Stella (mujer)", local: "Telar de sueños" } as Record<string, string>,
   speechVoiceHint: "Stella es una voz natural de DeepSeek que lee el texto tal cual. El texto de los globos se envía a DeepSeek y se cobra por carácter de tu saldo; las sílabas son gratis. Cuando Stella no puede leer, siguen las sílabas.",
   speechLocalFolder: "Carpeta del Telar de sueños",
-  speechLocalHint: "Necesita breeze-server de Breeze-TTS-2.cpp, un modelo .gguf y voces .breeze en una carpeta voices. La voz se genera en esta computadora, en chino e inglés, y no se envía texto. Mientras funciona usa unos 3 GB de memoria de video y se cierra tras 10 minutos sin leer; hasta que se inicia, se usan sílabas.",
+  speechLocalHint: "Necesita breeze-server de Breeze-TTS-2.cpp y un modelo .gguf. Tus propias voces .breeze van en una carpeta voices; si no hay ninguna, lee la voz incluida, de @萌音nya (Bilibili), proyecto jingjing-voice, solo para uso no comercial. La voz se genera en esta computadora, en chino e inglés, y no se envía texto. Mientras funciona usa unos 3 GB de memoria de video y se cierra tras 10 minutos sin leer; hasta que se inicia, se usan sílabas.",
   speechTry: "Escuchar",
   speechTryHint: "Coo dice una frase en el escritorio. Con Stella, esa frase también se cobra. Con el Telar de sueños, la primera prueba espera a que se inicie, lo que puede tardar un minuto.",
   speechPitch: 'Tono',

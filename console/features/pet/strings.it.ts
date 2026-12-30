@@ -81,7 +81,7 @@ export const S: Partial<typeof en> = {
   speechVoices: { syllables: "Sillabe", stella: "Stella (femminile)", local: "Telaio dei sogni" } as Record<string, string>,
   speechVoiceHint: "Stella è una voce naturale di DeepSeek che legge il testo vero e proprio. Il testo dei fumetti viene inviato a DeepSeek e addebitato a carattere sul tuo saldo; le sillabe sono gratuite. Quando Stella non può leggere, subentrano le sillabe.",
   speechLocalFolder: "Cartella del Telaio dei sogni",
-  speechLocalHint: "Servono breeze-server di Breeze-TTS-2.cpp, un modello .gguf e voci .breeze in una cartella voices. La voce è generata su questo computer, in cinese e inglese, e nessun testo viene inviato. Quando è attivo usa circa 3 GB di memoria video e si chiude dopo 10 minuti senza leggere; finché non è avviato si usano le sillabe.",
+  speechLocalHint: "Servono breeze-server di Breeze-TTS-2.cpp e un modello .gguf. Le tue voci .breeze vanno in una cartella voices; se non ce ne sono, legge la voce inclusa, di @萌音nya (Bilibili), progetto jingjing-voice, solo per uso non commerciale. La voce è generata su questo computer, in cinese e inglese, e nessun testo viene inviato. Quando è attivo usa circa 3 GB di memoria video e si chiude dopo 10 minuti senza leggere; finché non è avviato si usano le sillabe.",
   speechTry: "Ascolta",
   speechTryHint: "Coo dice una frase sul desktop. Con Stella si paga anche questa frase. Con il Telaio dei sogni, la prima prova attende l'avvio, che può richiedere un minuto.",
   speechPitch: 'Altezza',

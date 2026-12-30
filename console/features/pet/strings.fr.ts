@@ -81,7 +81,7 @@ export const S: Partial<typeof en> = {
   speechVoices: { syllables: "Syllabes", stella: "Stella (femme)", local: "Tisse-rêves" } as Record<string, string>,
   speechVoiceHint: "Stella est une voix naturelle de DeepSeek qui lit le texte même. Le texte des bulles est envoyé à DeepSeek et facturé au caractère sur votre solde ; les syllabes sont gratuites. Elles prennent le relais quand Stella ne peut pas lire.",
   speechLocalFolder: "Dossier de Tisse-rêves",
-  speechLocalHint: "Il faut breeze-server de Breeze-TTS-2.cpp, un modèle .gguf et des voix .breeze dans un dossier voices. La voix est synthétisée sur cet ordinateur, en chinois et en anglais, et aucun texte n'est envoyé. Elle occupe environ 3 Go de mémoire vidéo en marche et se ferme après 10 minutes sans lecture ; les syllabes sont utilisées jusqu'à son démarrage.",
+  speechLocalHint: "Il faut breeze-server de Breeze-TTS-2.cpp et un modèle .gguf. Vos propres voix .breeze vont dans un dossier voices ; sinon, c'est la voix fournie qui lit : elle vient de @萌音nya (Bilibili), projet jingjing-voice, pour un usage non commercial uniquement. La voix est synthétisée sur cet ordinateur, en chinois et en anglais, et aucun texte n'est envoyé. Elle occupe environ 3 Go de mémoire vidéo en marche et se ferme après 10 minutes sans lecture ; les syllabes sont utilisées jusqu'à son démarrage.",
   speechTry: "Écouter",
   speechTryHint: "Coo dit une phrase sur le bureau. Avec Stella, cette phrase est aussi facturée. Avec Tisse-rêves, le premier essai attend son démarrage, qui peut prendre une minute.",
   speechPitch: 'Hauteur',

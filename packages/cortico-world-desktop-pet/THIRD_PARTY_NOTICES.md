@@ -65,7 +65,13 @@ UNICODE LICENSE V3,全文见 [`src/speech/data/UNICODE-LICENSE`](src/speech/data
 配色里出现的各家配色与图形归各自公司所有,只用来标明配色对应哪家服务;本项目与这些公司没有隶属关系,也未获其背书。
 这些贴图不在 AGPL 授权范围内。
 
+## 织梦机附带的声音
+
+`src/speech/voices/daily.breeze` 由 B 站 [@萌音nya](https://space.bilibili.com/548945918) 的 [jingjing-voice](https://github.com/mynya/jingjing-voice) 里的参考音 `refs/ref_jing_10s.wav` 登记而成。
+原作者允许附上作者和原仓库地址的非商业转载与分享;只限非商业使用,不在 AGPL 授权范围内。全文见 [`src/speech/voices/CREDITS.md`](src/speech/voices/CREDITS.md)。
+合成所需的 Breeze-TTS-2.cpp(Apache-2.0)和 Breeze TTS 2 模型(BreezeBlue Research and Non-Commercial License)都不随包,由使用者自备。
+
 ## 本包的许可
 
-AGPL-3.0-or-later,见 [`LICENSE`](LICENSE);`web/whale/` 和 `web/kitten/` 的贴图除外,见上。
+AGPL-3.0-or-later,见 [`LICENSE`](LICENSE);`web/whale/` 和 `web/kitten/` 的贴图、`src/speech/voices/` 的声音除外,见上。
 并入 Coopanion 之前的版本(独立仓库 `Pal-AI-Lab/cortico-world-desktop-pet` 里的历史)是 MIT。
