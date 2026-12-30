@@ -9,6 +9,9 @@
  * An older answer without a digest falls back to the release's latest.yml (electron-builder's file),
  * which then has to be fetched from the same host.
  *
+ * GitHub answers the API 60 times an hour per network address without a login and refuses the rest
+ * (403 or 429). A refused check reads that file from the releases page instead, which has no such limit.
+ *
  * Requests can go through an HTTP proxy: the app resolves the system proxy per URL (Electron's
  * resolveProxy) and the environment variables HTTPS_PROXY / HTTP_PROXY / ALL_PROXY are the fallback.
  * HTTPS through a proxy uses a CONNECT tunnel; NO_PROXY skips the proxy for matching hosts.
@@ -227,7 +230,7 @@ async function request(url, token, options = {}, redirects = MAX_REDIRECTS) {
   }
   if (status !== 200) {
     res.resume();
-    throw new Error(`${url} -> HTTP ${status}`);
+    throw Object.assign(new Error(`${url} -> HTTP ${status}`), { status });
   }
   return res;
 }
@@ -299,6 +302,7 @@ function createNodeUpdater(options) {
     owner, repo, currentVersion, cacheDir, installDir,
     log = () => {}, spawn, arch = process.arch, proxy = envProxy, requestTimeoutMs = REQUEST_TIMEOUT_MS,
     releaseApi = `https://api.github.com/repos/${owner}/${repo}/releases/latest`,
+    releasePage = `https://github.com/${owner}/${repo}/releases`,
   } = options;
   let lastCheck = null;
   let ready = null;
@@ -315,26 +319,42 @@ function createNodeUpdater(options) {
     return { algorithm: 'sha512', expected: channel.sha512 };
   };
 
+  /** The latest release as the API states it; `check` gives what its installer is verified against. */
+  const latestFromApi = async () => {
+    const release = await requestJson(releaseApi, null, reqOptions);
+    const version = String(release.tag_name ?? '').replace(/^v/, '');
+    if (!version) throw new Error('the latest release has no tag');
+    const assets = Array.isArray(release.assets) ? release.assets : [];
+    const installer = installerFor(assets, arch);
+    if (!installer) throw new Error(`the latest release has no installer for ${arch}`);
+    return { version, name: installer.name, url: installer.browser_download_url, size: installer.size, check: () => verification(assets, installer) };
+  };
+
+  /** The same from the processor's channel file on the releases page. */
+  const latestFromPage = async () => {
+    const { version, url: name, sha512, size } = channelInfo(await requestText(`${releasePage}/latest/download/${channelName(arch)}`, null, reqOptions));
+    return { version, name, url: `${releasePage}/download/v${version}/${name}`, size, check: async () => ({ algorithm: 'sha512', expected: sha512 }) };
+  };
+
   const checkForUpdates = async () => {
     log('info', `checking for update as ${currentVersion}`);
     try {
-      const release = await requestJson(releaseApi, null, reqOptions);
-      const version = String(release.tag_name ?? '').replace(/^v/, '');
-      if (!version) throw new Error('the latest release has no tag');
-      const assets = Array.isArray(release.assets) ? release.assets : [];
-      const installer = installerFor(assets, arch);
-      if (!installer) throw new Error(`the latest release has no installer for ${arch}`);
-      log('info', `latest release ${version}, ${installer.name} ${installer.size} bytes`);
+      const { version, name, url, size, check: checkOf } = await latestFromApi().catch((error) => {
+        if (error.status !== 403 && error.status !== 429) throw error;
+        log('warn', `${error.message}, reading the releases page instead`);
+        return latestFromPage();
+      });
+      log('info', `latest release ${version}, ${name} ${size} bytes`);
       if (!isNewer(version, currentVersion)) {
         lastCheck = null;
         // up to date: an installer left in the cache is for an older version, unless this run downloaded it to install on quit
         prunePending(join(cacheDir, 'pending'), ready?.file);
         return { isUpdateAvailable: false, updateInfo: { version: currentVersion } };
       }
-      const check = await verification(assets, installer);
+      const check = await checkOf();
       const result = {
         isUpdateAvailable: true,
-        updateInfo: { version, name: installer.name, url: installer.browser_download_url, size: installer.size, ...check },
+        updateInfo: { version, name, url, size, ...check },
         cancellationToken: cancellationToken(),
       };
       lastCheck = result;

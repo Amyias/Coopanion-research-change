@@ -135,6 +135,35 @@ describe('the Node updater', () => {
     expect(readFileSync(file)).toEqual(server.body);
   });
 
+  it.each([403, 429])('reads the releases page when the API refuses with %i, and verifies the download against its channel file', async (status) => {
+    const body = Buffer.from('installer-bytes');
+    const files = { x64: 'Coopanion-Setup-1.1.0.exe', arm64: 'Coopanion-Setup-1.1.0-arm64.exe' };
+    const channel = (name) => `version: 1.1.0\nfiles:\n  - url: ${name}\n    sha512: ${createHash('sha512').update(body).digest('base64')}\n    size: ${body.length}\npath: ${name}\n`;
+    const answers = {
+      '/releases/latest/download/latest.yml': channel(files.x64),
+      '/releases/latest/download/latest-arm64.yml': channel(files.arm64),
+      [`/releases/download/v1.1.0/${files.x64}`]: body,
+      [`/releases/download/v1.1.0/${files.arm64}`]: body,
+    };
+    const server = createServer((req, res) => {
+      if (req.url === '/api/latest') res.writeHead(status).end('{"message":"API rate limit exceeded"}');
+      else if (answers[req.url]) res.end(answers[req.url]);
+      else res.writeHead(404).end();
+    });
+    await new Promise((done) => server.listen(0, '127.0.0.1', done));
+    closing.push(() => server.close());
+    const base = `http://127.0.0.1:${server.address().port}`;
+    for (const arch of ['x64', 'arm64']) {
+      const updater = updaterFor(base, `${base}/api/latest`, '1.0.0', { arch, releasePage: `${base}/releases` });
+      const result = await updater.checkForUpdates();
+      expect(result.updateInfo).toMatchObject({ version: '1.1.0', name: files[arch], size: body.length });
+      const [file] = await updater.downloadUpdate(result.cancellationToken);
+      expect(readFileSync(file)).toEqual(body);
+    }
+    const current = updaterFor(base, `${base}/api/latest`, '1.1.0', { releasePage: `${base}/releases` });
+    expect((await current.checkForUpdates()).isUpdateAvailable).toBe(false);
+  });
+
   /** A release carrying both processor builds and both channel files; `digests` adds sha256 to the assets. */
   async function dualReleaseServer({ digests = true, sha512 = { x64: 'x64-sha', arm64: 'arm64-sha' } } = {}) {
     const body = Buffer.from('installer-bytes');
