@@ -99,8 +99,6 @@ export const S: Partial<typeof en> = {
   },
   speechLocalFolder: "Carpeta del Telar de sueños",
   speechLocalHint: "Déjalo vacío para usar el que descargaste. Una carpeta propia necesita breeze-server de Breeze-TTS-2.cpp y un modelo .gguf. Tus propias voces .breeze van en una carpeta voices; si no hay ninguna, lee la voz incluida, de @萌音nya (Bilibili), proyecto jingjing-voice, solo para uso no comercial. La voz se genera en esta computadora, en chino e inglés, y no se envía texto. Mientras funciona usa unos 3 GB de memoria de video y se cierra tras 10 minutos sin leer; hasta que se inicia, se usan sílabas.",
-  speechTry: "Escuchar",
-  speechTryHint: "Coo dice una frase en el escritorio. Con Stella, esa frase también se cobra. Con el Telar de sueños, la primera prueba espera a que se inicie, lo que puede tardar un minuto.",
   speechPitch: 'Tono',
   speechSpeed: 'Velocidad',
   speechPitchLevels: { low: 'Grave', mid: 'Medio', high: 'Agudo', custom: 'Personalizado' } as Record<string, string>,

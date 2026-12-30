@@ -99,8 +99,6 @@ export const S: Partial<typeof en> = {
   },
   speechLocalFolder: "織夢機資料夾",
   speechLocalHint: "留空時用下載的。自己的資料夾裡要有 Breeze-TTS-2.cpp 的 breeze-server 和一個 .gguf 模型。voices 資料夾裡可以放自己的 .breeze 聲音，沒有時用附帶的日常聲：來自 B 站 @萌音nya 的 jingjing-voice，只限非商業使用。語音在這台電腦上合成，不傳送文字，會說中文和英語。執行時約佔 3GB 顯存，10 分鐘沒有念文字時關閉；啟動好之前念短音節。",
-  speechTry: "試聽",
-  speechTryHint: "「試聽」會讓 Coo 在桌面上說一句話。選海星時，這一句也按字數收費。選織夢機時，第一次試聽要等它啟動，可能需要一分鐘。",
   speechPitch: '音高',
   speechSpeed: '語速',
   speechPitchLevels: { low: '低', mid: '中', high: '高', custom: '自訂' } as Record<string, string>,

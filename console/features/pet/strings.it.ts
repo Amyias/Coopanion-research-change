@@ -99,8 +99,6 @@ export const S: Partial<typeof en> = {
   },
   speechLocalFolder: "Cartella del Telaio dei sogni",
   speechLocalHint: "Lascia vuoto per usare quello scaricato. Una cartella tua deve contenere breeze-server di Breeze-TTS-2.cpp e un modello .gguf. Le tue voci .breeze vanno in una cartella voices; se non ce ne sono, legge la voce inclusa, di @萌音nya (Bilibili), progetto jingjing-voice, solo per uso non commerciale. La voce è generata su questo computer, in cinese e inglese, e nessun testo viene inviato. Quando è attivo usa circa 3 GB di memoria video e si chiude dopo 10 minuti senza leggere; finché non è avviato si usano le sillabe.",
-  speechTry: "Ascolta",
-  speechTryHint: "Coo dice una frase sul desktop. Con Stella si paga anche questa frase. Con il Telaio dei sogni, la prima prova attende l'avvio, che può richiedere un minuto.",
   speechPitch: 'Altezza',
   speechSpeed: 'Velocità',
   speechPitchLevels: { low: 'Bassa', mid: 'Media', high: 'Alta', custom: 'Personalizzata' } as Record<string, string>,

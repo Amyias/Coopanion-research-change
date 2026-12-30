@@ -99,8 +99,6 @@ export const S: Partial<typeof en> = {
   },
   speechLocalFolder: "Dossier de Tisse-rêves",
   speechLocalHint: "Laissez vide pour utiliser celui qui a été téléchargé. Un dossier à vous doit contenir breeze-server de Breeze-TTS-2.cpp et un modèle .gguf. Vos propres voix .breeze vont dans un dossier voices ; sinon, c'est la voix fournie qui lit : elle vient de @萌音nya (Bilibili), projet jingjing-voice, pour un usage non commercial uniquement. La voix est synthétisée sur cet ordinateur, en chinois et en anglais, et aucun texte n'est envoyé. Elle occupe environ 3 Go de mémoire vidéo en marche et se ferme après 10 minutes sans lecture ; les syllabes sont utilisées jusqu'à son démarrage.",
-  speechTry: "Écouter",
-  speechTryHint: "Coo dit une phrase sur le bureau. Avec Stella, cette phrase est aussi facturée. Avec Tisse-rêves, le premier essai attend son démarrage, qui peut prendre une minute.",
   speechPitch: 'Hauteur',
   speechSpeed: 'Débit',
   speechPitchLevels: { low: 'Grave', mid: 'Moyenne', high: 'Aiguë', custom: 'Personnalisée' } as Record<string, string>,

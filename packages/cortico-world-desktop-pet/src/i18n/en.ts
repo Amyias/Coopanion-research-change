@@ -207,12 +207,9 @@ const en: PetText = {
     noKey: "Reading PDF, Word and PowerPoint files uses the DeepSeek key of your chat service. None was found, or Shared DeepSeek key is off.",
   },
   naturalVoice: {
-    sample: (name: string) => `Hello, I'm ${name}. This is how I'll sound from now on.`,
-    notShown: "Coo is not on the desktop. Bring it out first, then try again.",
     noKey: "No DeepSeek key was found in your chat service, or Shared DeepSeek key is off. Syllables are used for now.",
     language: "DeepSeek voices do not speak the current app language yet. Syllables are used for now.",
     refused: (why: string) => `DeepSeek refused the request (${why}). Check the key and the balance. Syllables are used for now.`,
-    failed: (why: string) => `Could not get the voice: ${why}`,
     local: {
       noFolder: "Dream Loom is not downloaded and no folder is set. Syllables are used for now.",
       missing: (what: string) => `${what} was not found in the folder. Syllables are used for now.`,

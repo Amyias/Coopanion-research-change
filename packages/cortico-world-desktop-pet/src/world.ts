@@ -124,10 +124,6 @@ const DOCUMENTS_A_MESSAGE = 3;
 const PREFS_SYNC_MS = 150;
 /** How old the key `lentKey` gives may be. */
 const LENT_KEY_MS = 2000;
-/** How long the settings page's try waits for the natural voice. */
-const VOICE_TRY_MS = 15_000;
-/** As VOICE_TRY_MS for the local voice, whose program may first load its model from a slow disk. */
-const LOCAL_VOICE_TRY_MS = 120_000;
 /** Talk-key polling interval: well under the shortest key tap. */
 const HOTKEY_POLL_MS = 30;
 /**
@@ -1158,33 +1154,11 @@ export class DesktopPetWorld implements World {
 
   /** The person did something Coo may answer, or Coo speaks: the local voice's program starts, or stays, for the lines to come. */
   private warmVoice(): void {
-    if (!this.localVoiceWanted() || !this.onDesktop || this.voiceProblem() !== null) return;
+    if (!this.localVoiceWanted() || !this.onDesktop) return;
+    // first: settings changed just now clear why the ones before did not work
     this.configureLocalVoice();
+    if (this.voiceProblem() !== null) return;
     this.localVoice.warm();
-  }
-
-  /** Coo says a line in the picked voice; throws with the reason when the API does not read it. The page plays the clip kept here. */
-  private async tryVoice(): Promise<void> {
-    const t = this.ui.naturalVoice, voice = this.voicePicked();
-    if (!this.onDesktop) throw new Error(t.notShown);
-    this.keyRead.at = -Infinity;
-    this.naturalVoice.forgetRefusal();
-    this.localVoice.forgetFailure();
-    // a setting saved just now
-    this.syncPrefs();
-    const problem = voice && this.voiceProblem();
-    if (problem) throw new Error(problem);
-    const text = t.sample(this.botName());
-    if (voice) {
-      try {
-        if (voice === 'local') await this.localVoice.start(AbortSignal.timeout(LOCAL_VOICE_TRY_MS));
-        const signal = AbortSignal.timeout(VOICE_TRY_MS);
-        for await (const _ of await (voice === 'local' ? this.localVoice.open(text, signal) : this.naturalVoice.open(voice, text, signal)));
-        // the page is told the voice is there before the line that uses it
-        this.syncPrefs();
-      } catch (err) { throw new Error(err instanceof VoiceError && err.problem === 'refused' ? t.refused(err.message) : t.failed(err instanceof Error ? err.message : String(err))); }
-    }
-    this.server.sendPet({ t: 'say', id: nextId('s'), beats: [{ text, actions: [], anchors: [] }] });
   }
 
   /** Seconds a bubble's text takes to write out, as the pet page writes it. */
@@ -2901,8 +2875,6 @@ export class DesktopPetWorld implements World {
           await this.syncThroughPauseKey();
           return this.petState();
         }
-        // the Habits page's try of the speech: Coo says a line on the desktop
-        case 'tryVoice': await this.tryVoice(); return this.petState();
         case 'guide': {
           if (!this.opts.controls?.guide) throw new Error(this.ui.console.noGuide);
           this.opts.controls.guide();

@@ -617,16 +617,11 @@ async function mount(ctx: PageContext): Promise<void> {
     size: 'sm',
     onSelect: (v) => { voicePick = v; void save(KEYS.speechVoice, v, SOUND_GROUP, voice.el); renderSpeech(); },
   });
-  const tryVoice = ui.button(S.speechTry, { size: 'sm', onClick: () => {
-    tryVoice.disabled = true;
-    void invokePanel<HabitState>(PET_PAGE, 'pet', 'tryVoice', [], opts).then(takeHabits, (err) => { if (!signal.aborted) problem(tryVoice, errText(err)); })
-      .finally(() => renderSpeech());
-  } });
   /** Why the picked voice does not read now (`voiceProblem` of the pet panel's state). */
   const voiceProblem = ui.h('p', 'home-note bad');
   voiceProblem.hidden = true;
   const voiceBox = ui.h('div', 'companion-switchbox companion-steps');
-  voiceBox.append(voice.el, tryVoice, voiceProblem);
+  voiceBox.append(voice.el, voiceProblem);
   /** The local voice's folder, shown while that voice is picked. */
   const localFolder = ui.input();
   localFolder.addEventListener('change', () => {
@@ -720,14 +715,13 @@ async function mount(ctx: PageContext): Promise<void> {
   localRow.hidden = true;
   const pitchRow = row(S.speechPitch, pitch.box);
   const speedRow = row(S.speechSpeed, speed.box);
-  const voiceRow = row(S.speechVoice, voiceBox, [S.speechVoiceHint, S.speechTryHint]);
+  const voiceRow = row(S.speechVoice, voiceBox, S.speechVoiceHint);
   // the speech only plays while sounds and the 说话 kind are on; the voice only matters while it plays, pitch and speed only for the syllables
   const renderSpeech = () => {
     speech.input.disabled = !sound.checked;
     const talk = kinds.find(([kind]) => kind === 'talk')![1];
     const audible = sound.checked && talk.checked && speech.checked;
     for (const b of voice.el.querySelectorAll('button')) b.disabled = !audible;
-    tryVoice.disabled = !audible;
     voiceRow.classList.toggle('is-off', !audible);
     localRow.hidden = voicePick !== 'local';
     loomRow.hidden = localRow.hidden || !loom?.supported || !!localFolder.value;

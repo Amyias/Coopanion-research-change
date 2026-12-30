@@ -183,12 +183,9 @@ const it: Translation<PetText> = {
     noKey: "Per leggere file PDF, Word e PowerPoint si usa la chiave DeepSeek del tuo servizio di chat. Non è stata trovata, oppure Chiave DeepSeek condivisa è disattivata.",
   },
   naturalVoice: {
-    sample: (name: string) => `Ciao, sono ${name}. D'ora in poi parlerò così.`,
-    notShown: "Coo non è sul desktop. Fallo uscire e riprova.",
     noKey: "Nel tuo servizio di chat non c’è una chiave DeepSeek, oppure Chiave DeepSeek condivisa è disattivata. Per ora si usano le sillabe.",
     language: "Le voci di DeepSeek non parlano ancora la lingua attuale dell’app. Per ora si usano le sillabe.",
     refused: (why: string) => `DeepSeek ha rifiutato la richiesta (${why}). Controlla la chiave e il saldo. Per ora si usano le sillabe.`,
-    failed: (why: string) => `Impossibile ottenere la voce: ${why}`,
     local: {
       noFolder: "Il Telaio dei sogni non è scaricato e non è impostata alcuna cartella. Per ora si usano le sillabe.",
       missing: (what: string) => `${what} non è stato trovato nella cartella. Per ora si usano le sillabe.`,

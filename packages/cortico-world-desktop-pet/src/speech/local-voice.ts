@@ -132,31 +132,21 @@ export class LocalVoice {
     return value;
   }
 
-  /** The person asked for another try. */
-  forgetFailure(): void { this.failure = this.found = null; }
-
   /** A line may come soon: the program starts, or is kept for another IDLE_MS. */
   warm(): void {
     this.lastUsed = this.now();
     void this.start().catch(() => {});
   }
 
-  /** Resolves once the program answers; throws a VoiceError when it does not start. `signal` ends the wait only. */
-  async start(signal?: AbortSignal): Promise<void> {
+  /** Resolves once the program answers; throws a VoiceError when it does not start. */
+  async start(): Promise<void> {
     this.lastUsed = this.now();
     if (this.ready) return;
     if (!this.starting) {
       const launch = this.launch().finally(() => { if (this.starting === launch) this.starting = null; });
       this.starting = launch;
     }
-    if (!signal) return this.starting;
-    let gaveUp = () => {};
-    try {
-      await Promise.race([this.starting, new Promise<never>((_, fail) => {
-        gaveUp = () => fail(new VoiceError('failed', 'timeout'));
-        signal.addEventListener('abort', gaveUp, { once: true });
-      })]);
-    } finally { signal.removeEventListener('abort', gaveUp); }
+    return this.starting;
   }
 
   private async launch(): Promise<void> {

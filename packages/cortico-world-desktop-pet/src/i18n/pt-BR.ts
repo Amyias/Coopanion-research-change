@@ -183,12 +183,9 @@ const ptBR: Translation<PetText> = {
     noKey: "Para ler arquivos PDF, Word e PowerPoint é usada a chave da DeepSeek do seu serviço de chat. Ela não foi encontrada, ou Chave da DeepSeek compartilhada está desligada.",
   },
   naturalVoice: {
-    sample: (name: string) => `Oi, eu sou ${name}. É assim que vou falar daqui em diante.`,
-    notShown: "Coo não está na área de trabalho. Faça-o aparecer e tente de novo.",
     noKey: "Não há chave da DeepSeek no seu serviço de chat, ou Chave da DeepSeek compartilhada está desligada. Por enquanto são usadas sílabas.",
     language: "As vozes da DeepSeek ainda não falam o idioma atual do app. Por enquanto são usadas sílabas.",
     refused: (why: string) => `A DeepSeek recusou a solicitação (${why}). Verifique a chave e o saldo. Por enquanto são usadas sílabas.`,
-    failed: (why: string) => `Não foi possível obter a voz: ${why}`,
     local: {
       noFolder: "O Tear de sonhos não foi baixado e nenhuma pasta foi definida. Por enquanto são usadas sílabas.",
       missing: (what: string) => `${what} não foi encontrado na pasta. Por enquanto são usadas sílabas.`,

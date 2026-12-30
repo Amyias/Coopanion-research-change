@@ -99,8 +99,6 @@ export const S: Partial<typeof en> = {
   },
   speechLocalFolder: "꿈 직조기 폴더",
   speechLocalHint: "비워 두면 다운로드한 것을 사용합니다. 직접 준비한 폴더에는 Breeze-TTS-2.cpp의 breeze-server와 .gguf 모델이 필요합니다. 직접 준비한 .breeze 음성은 voices 폴더에 넣습니다. 없으면 기본 제공 음성으로 읽습니다. 이 음성은 Bilibili @萌音nya 님의 jingjing-voice에서 가져왔으며 비상업적 용도로만 쓸 수 있습니다. 음성은 이 컴퓨터에서 합성되고 글은 전송되지 않으며, 중국어와 영어를 지원합니다. 실행 중에는 비디오 메모리를 약 3GB 사용하고, 10분 동안 읽지 않으면 종료됩니다. 시작될 때까지는 짧은 음절로 읽습니다.",
-  speechTry: "들어 보기",
-  speechTryHint: "「들어 보기」를 누르면 Coo가 바탕 화면에서 한마디 합니다. Stella일 때는 이 한마디도 요금이 듭니다. 꿈 직조기일 때는 첫 번째 들어 보기가 시작을 기다리므로 1분쯤 걸릴 수 있습니다.",
   speechPitch: '높이',
   speechSpeed: '속도',
   speechPitchLevels: { low: '낮음', mid: '보통', high: '높음', custom: '사용자 지정' } as Record<string, string>,

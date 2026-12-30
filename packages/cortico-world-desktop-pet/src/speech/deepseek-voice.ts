@@ -81,9 +81,6 @@ export class DeepSeekVoice {
     return r && r.key === key && this.now() < r.until ? r.message : null;
   }
 
-  /** The person asked for another try: a refused key is tried again. */
-  forgetRefusal(): void { this.refusal = null; }
-
   /**
    * The audio of `text`, once the API accepted it; throws a VoiceError when it did not. The stream throws when the
    * API breaks off, and only a clip that came whole is kept.

@@ -183,12 +183,9 @@ const es419: Translation<PetText> = {
     noKey: "Para leer archivos PDF, Word y PowerPoint se usa la clave de DeepSeek de tu servicio de chat. No se encontró, o Clave de DeepSeek compartida está desactivada.",
   },
   naturalVoice: {
-    sample: (name: string) => `Hola, soy ${name}. Así voy a sonar de ahora en adelante.`,
-    notShown: "Coo no está en el escritorio. Haz que salga primero y vuelve a intentarlo.",
     noKey: "No hay clave de DeepSeek en tu servicio de chat, o Clave de DeepSeek compartida está desactivada. Por ahora se usan sílabas.",
     language: "Las voces de DeepSeek todavía no hablan el idioma actual de la app. Por ahora se usan sílabas.",
     refused: (why: string) => `DeepSeek rechazó la solicitud (${why}). Revisa la clave y el saldo. Por ahora se usan sílabas.`,
-    failed: (why: string) => `No se pudo obtener la voz: ${why}`,
     local: {
       noFolder: "El Telar de sueños no está descargado y no hay una carpeta indicada. Por ahora se usan sílabas.",
       missing: (what: string) => `No se encontró ${what} en la carpeta. Por ahora se usan sílabas.`,

@@ -183,12 +183,9 @@ const fr: Translation<PetText> = {
     noKey: "La lecture des fichiers PDF, Word et PowerPoint utilise la clé DeepSeek de votre service de chat. Elle est introuvable, ou Clé DeepSeek partagée est désactivée.",
   },
   naturalVoice: {
-    sample: (name: string) => `Bonjour, je m'appelle ${name}. Voici ma nouvelle voix.`,
-    notShown: "Coo n'est pas sur le bureau. Faites-le apparaître, puis réessayez.",
     noKey: "Aucune clé DeepSeek dans votre service de chat, ou Clé DeepSeek partagée est désactivée. Les syllabes sont utilisées pour l'instant.",
     language: "Les voix de DeepSeek ne parlent pas encore la langue de l'application. Les syllabes sont utilisées pour l'instant.",
     refused: (why: string) => `DeepSeek a refusé la demande (${why}). Vérifiez la clé et le solde. Les syllabes sont utilisées pour l'instant.`,
-    failed: (why: string) => `Impossible d'obtenir la voix : ${why}`,
     local: {
       noFolder: "Tisse-rêves n'est pas téléchargé et aucun dossier n'est indiqué. Les syllabes sont utilisées pour l'instant.",
       missing: (what: string) => `${what} est introuvable dans le dossier. Les syllabes sont utilisées pour l'instant.`,

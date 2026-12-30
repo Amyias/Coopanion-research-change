@@ -99,8 +99,6 @@ export const S: Partial<typeof en> = {
   },
   speechLocalFolder: "夢織り機のフォルダー",
   speechLocalHint: "空欄ならダウンロードしたものを使います。自分のフォルダーには Breeze-TTS-2.cpp の breeze-server と .gguf モデルが必要です。自分の .breeze 音声は voices フォルダーに入れます。ないときは付属の声で読みます。付属の声は Bilibili の @萌音nya さんの jingjing-voice によるもので、非営利目的に限ります。音声はこのパソコンで合成され、文章は送信されません。中国語と英語に対応します。動作中はビデオメモリを約 3GB 使い、10 分間読み上げがないと終了します。起動するまでは短い音節で読みます。",
-  speechTry: "試聴",
-  speechTryHint: "「試聴」を押すと、Coo がデスクトップで一言話します。Stella の場合はこの一言も課金されます。夢織り機の場合、最初の試聴は起動を待つため、1 分ほどかかることがあります。",
   speechPitch: '高さ',
   speechSpeed: '速さ',
   speechPitchLevels: { low: '低い', mid: '普通', high: '高い', custom: 'カスタム' } as Record<string, string>,

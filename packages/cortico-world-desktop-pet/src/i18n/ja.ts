@@ -183,12 +183,9 @@ const ja: Translation<PetText> = {
     noKey: "PDF、Word、PowerPoint を読むにはチャット用サービスの DeepSeek キーが必要です。キーが見つからないか、「DeepSeek キーの共用」がオフです。",
   },
   naturalVoice: {
-    sample: (name: string) => `こんにちは、${name}です。これからはこの声で話します。`,
-    notShown: "Coo がデスクトップにいません。呼び出してからもう一度お試しください。",
     noKey: "チャット用サービスの DeepSeek キーが見つからないか、「DeepSeek キーの共用」がオフです。今は短い音節で読みます。",
     language: "DeepSeek の音声は現在のアプリの言語にまだ対応していません。今は短い音節で読みます。",
     refused: (why: string) => `DeepSeek に拒否されました（${why}）。キーと残高を確認してください。今は短い音節で読みます。`,
-    failed: (why: string) => `音声を取得できませんでした：${why}`,
     local: {
       noFolder: "夢織り機がダウンロードされておらず、フォルダーも未設定です。今は短い音節で読みます。",
       missing: (what: string) => `フォルダーに ${what} が見つかりません。今は短い音節で読みます。`,

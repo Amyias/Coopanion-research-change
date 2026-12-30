@@ -183,12 +183,9 @@ const ko: Translation<PetText> = {
     noKey: "PDF, Word, PowerPoint 파일을 읽으려면 채팅 서비스의 DeepSeek 키가 필요합니다. 키가 없거나 「DeepSeek 키 공유」가 꺼져 있습니다.",
   },
   naturalVoice: {
-    sample: (name: string) => `안녕하세요, ${name}입니다. 앞으로 이 목소리로 말할게요.`,
-    notShown: "Coo가 바탕 화면에 없습니다. 먼저 불러낸 뒤 다시 시도하세요.",
     noKey: "채팅 서비스의 DeepSeek 키가 없거나 「DeepSeek 키 공유」가 꺼져 있습니다. 지금은 짧은 음절로 읽습니다.",
     language: "DeepSeek 음성은 아직 현재 앱 언어를 지원하지 않습니다. 지금은 짧은 음절로 읽습니다.",
     refused: (why: string) => `DeepSeek가 요청을 거부했습니다(${why}). 키와 잔액을 확인하세요. 지금은 짧은 음절로 읽습니다.`,
-    failed: (why: string) => `음성을 가져오지 못했습니다: ${why}`,
     local: {
       noFolder: "꿈 직조기를 다운로드하지 않았고 폴더도 설정되지 않았습니다. 지금은 짧은 음절로 읽습니다.",
       missing: (what: string) => `폴더에서 ${what} 파일을 찾지 못했습니다. 지금은 짧은 음절로 읽습니다.`,

@@ -99,8 +99,6 @@ export const S: Partial<typeof en> = {
   },
   speechLocalFolder: "Traumwebstuhl-Ordner",
   speechLocalHint: "Leer lassen, um den heruntergeladenen zu verwenden. Ein eigener Ordner braucht breeze-server von Breeze-TTS-2.cpp und ein .gguf-Modell. Eigene .breeze-Stimmen gehören in den Ordner voices; ohne sie liest die mitgelieferte Stimme aus @萌音nyas jingjing-voice (Bilibili), nur für nicht kommerzielle Nutzung. Die Sprache entsteht auf diesem Computer, auf Chinesisch und Englisch; Text wird nicht gesendet. Im Betrieb belegt der Traumwebstuhl etwa 3 GB Grafikspeicher und wird nach 10 Minuten ohne Vorlesen beendet; bis er gestartet ist, werden Silben gesprochen.",
-  speechTry: "Anhören",
-  speechTryHint: "Coo sagt einen Satz auf dem Desktop. Mit Stella wird auch dieser Satz berechnet. Beim Traumwebstuhl wartet der erste Versuch auf den Start, was eine Minute dauern kann.",
   speechPitch: 'Tonhöhe',
   speechSpeed: 'Tempo',
   speechPitchLevels: { low: 'Tief', mid: 'Mittel', high: 'Hoch', custom: 'Eigene' } as Record<string, string>,

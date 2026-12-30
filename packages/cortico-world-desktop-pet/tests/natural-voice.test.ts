@@ -12,7 +12,6 @@ import { DesktopPetWorld } from '../src/world.ts';
 import { petText } from '../src/i18n/index.ts';
 import { spokenText } from '../src/speech/deepseek-voice.ts';
 import { FakeHost } from './helpers/fake-host.ts';
-import { FakePage } from './helpers/page.ts';
 
 const t = petText('zh').naturalVoice;
 let cleanup: Array<() => Promise<void> | void> = [];
@@ -120,21 +119,6 @@ describe('the natural voice', () => {
     await res.body!.getReader().read();
     stop.abort();
     await closed;
-  });
-
-  it('the settings page tries it with a line Coo says on the desktop, from the clip already paid for', async () => {
-    const { url, calls } = await service(whole);
-    const { world, origin, read } = await setup(url);
-    const tryIt = () => world.webUi().invoke!('pet', 'tryVoice', []);
-    await expect(tryIt()).rejects.toThrow(t.notShown);
-    expect(calls).toHaveLength(0);
-    const page = await FakePage.open(origin);
-    cleanup.push(() => page.close());
-    Object.defineProperty(world, 'onDesktop', { get: () => true });
-    await tryIt();
-    const say = await page.next((m) => m.t === 'say');
-    expect((await read((say.beats as Array<{ text: string }>)[0]!.text)).status).toBe(200);
-    expect(calls).toHaveLength(1);
   });
 
   it('reads no text without a letter or digit, and none too long to send', () => {

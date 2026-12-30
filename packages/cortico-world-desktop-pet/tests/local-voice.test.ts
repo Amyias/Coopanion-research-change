@@ -81,20 +81,23 @@ async function setup(localFolder: string, change: (cfg: DesktopPetConfigSection)
   const picked = async () => ((await (await fetch(`${origin}/api/state`)).json()) as { speech: { voice: string | null } }).speech.voice;
   const page = await FakePage.open(origin);
   cleanup.push(() => page.close());
-  const tryIt = () => world.webUi().invoke!('pet', 'tryVoice', []);
-  return { world, cfg, read, picked, page, tryIt };
+  /** The person writes to Coo, and the program answers. */
+  const start = async () => {
+    page.send({ t: 'text', text: '在吗' });
+    await until(async () => (await picked()) === 'local');
+  };
+  return { world, cfg, read, picked, page, start };
 }
 
 describe('the local voice', () => {
   it('starts when the person writes, reads with the syllables until it answers, and ends with the World', async () => {
     const dir = folder();
-    const { world, read, picked, page } = await setup(dir);
+    const { world, read, picked, start } = await setup(dir);
     expect(await picked()).toBeNull();
     expect(world.petState().voiceProblem).toBeNull();
     expect((await read('你好')).status).toBe(502);
     expect(lines(dir, 'pids')).toHaveLength(0);
-    page.send({ t: 'text', text: '在吗' });
-    await until(async () => (await picked()) === 'local');
+    await start();
     for (let i = 0; i < 2; i++) expect((await (await read('你好')).arrayBuffer()).byteLength).toBe(AUDIO_BYTES);
     // the same line again comes from the clip kept
     expect(lines(dir, 'calls').map((l) => JSON.parse(l))).toEqual([expect.objectContaining({ path: '/v1/audio/speech', text: '你好', voice_id: 'a' })]);
@@ -106,25 +109,24 @@ describe('the local voice', () => {
 
   it('asks again while the program is still busy with a text given up', async () => {
     const dir = folder();
-    const { read, tryIt } = await setup(dir);
-    await tryIt();
+    const { read, start } = await setup(dir);
+    await start();
     expect((await read('正忙')).status).toBe(200);
     expect(lines(dir, 'calls').filter((l) => l.includes('正忙'))).toHaveLength(2);
   });
 
-  it('the settings page starts it, Coo says the line, and another voice or the speech switched off ends it', async () => {
+  it('reads with the voice picked, and ends when the speech is switched off', async () => {
     const dir = folder();
-    const { cfg, tryIt, page, picked } = await setup(dir, (c) => { c.speech.localVoice = 'b'; });
-    await tryIt();
-    const say = await page.next((m) => m.t === 'say');
-    expect(JSON.parse(lines(dir, 'calls')[0]!)).toMatchObject({ voice_id: 'b', text: (say.beats as Array<{ text: string }>)[0]!.text });
-    expect(await picked()).toBe('local');
+    const { cfg, read, start, picked } = await setup(dir, (c) => { c.speech.localVoice = 'b'; });
+    await start();
+    expect((await read('你好')).status).toBe(200);
+    expect(JSON.parse(lines(dir, 'calls')[0]!)).toMatchObject({ voice_id: 'b', text: '你好' });
     cfg.speech.enabled = false;
     await until(() => !alive(Number(lines(dir, 'pids')[0])));
     expect(await picked()).toBeNull();
   });
 
-  it('says what is missing, and why a program that ended is left alone until the next try', async () => {
+  it('says what is missing, and why a program that ended is left alone until another voice is picked', async () => {
     const empty = mkdtempSync(join(tmpdir(), 'pet-local-voice-'));
     const a = await setup(empty);
     expect(a.world.petState().voiceProblem).toMatch(t.local.missing('breeze-server').slice(0, 8));
@@ -133,23 +135,25 @@ describe('the local voice', () => {
     expect(findLocalVoice({ folder: folder(SERVER, []), voice: 'x' })).toEqual({ missing: 'voices/x.breeze' });
 
     const dir = folder();
-    const { world, read, picked, page, tryIt } = await setup(dir);
-    await tryIt();
+    const { world, cfg, read, picked, page, start } = await setup(dir);
+    await start();
     expect((await read('退出')).status).toBe(502);
     await until(async () => (await picked()) === null);
     expect(world.petState().voiceProblem).toBe(t.local.stopped('exit code 3'));
     page.send({ t: 'text', text: '在吗' });
     await new Promise((r) => setTimeout(r, 300));
     expect(lines(dir, 'pids')).toHaveLength(1);
-    await tryIt();
+    cfg.speech.localVoice = 'b';
+    await start();
     expect(lines(dir, 'pids')).toHaveLength(2);
     expect(world.petState().voiceProblem).toBeNull();
   });
 
   it('reads with the voice that comes with the package when the folder has none of its own', async () => {
     const dir = folder(SERVER, []);
-    const { tryIt } = await setup(dir);
-    await tryIt();
+    const { read, start } = await setup(dir);
+    await start();
+    await read('你好');
     expect(JSON.parse(lines(dir, 'calls')[0]!)).toMatchObject({ voice_id: 'daily' });
     const found = findLocalVoice({ folder: dir, voice: 'daily' });
     expect('voices' in found && existsSync(join(found.voices, 'CREDITS.md'))).toBe(true);
@@ -161,11 +165,12 @@ describe('the local voice', () => {
     cleanup.push(() => rmSync(root, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 }));
     const file = { name: 'model/m.gguf', bytes: Buffer.byteLength(SERVER), sha256: '', sources: [] };
     const loom = { version: '1', program: { [`${process.platform}-${process.arch}`]: file }, model: file };
-    const { world, tryIt } = await setup('', () => {}, { modelsDir: () => root, loom });
+    const { world, read, start } = await setup('', () => {}, { modelsDir: () => root, loom });
     expect(world.petState()).toMatchObject({ voiceProblem: t.local.noFolder, loom: { phase: 'absent', supported: true } });
     mkdirSync(join(root, 'dream-loom', 'breeze-tts-2-cpp-1'));
     expect(world.petState()).toMatchObject({ voiceProblem: null, loom: { phase: 'ready' } });
-    await tryIt();
+    await start();
+    await read('你好');
     expect(JSON.parse(lines(join(root, 'dream-loom'), 'calls')[0]!)).toMatchObject({ voice_id: 'daily' });
     expect(await world.webUi().invoke!('pet', 'loomLicense', [])).toContain('NON-COMMERCIAL');
   });

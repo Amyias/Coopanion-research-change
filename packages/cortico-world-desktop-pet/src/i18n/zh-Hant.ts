@@ -183,12 +183,9 @@ const zhHant: Translation<PetText> = {
     noKey: "讀 PDF、Word、PPT 要用聊天服務裡的 DeepSeek Key。沒有找到這個 Key，或「共用 DeepSeek Key」已關掉。",
   },
   naturalVoice: {
-    sample: (name: string) => `你好，我是${name}，以後我就用這個聲音說話。`,
-    notShown: "Coo 不在桌面上，先讓它出來再試聽。",
     noKey: "沒有找到聊天服務的 DeepSeek Key，或「共用 DeepSeek Key」已關掉。現在念短音節。",
     language: "DeepSeek 的聲音還不會說目前的應用程式語言。現在念短音節。",
     refused: (why: string) => `DeepSeek 拒絕了請求（${why}），請檢查 Key 和餘額。現在念短音節。`,
-    failed: (why: string) => `沒能取得語音：${why}`,
     local: {
       noFolder: "織夢機還沒有下載，也沒有填寫資料夾。現在念短音節。",
       missing: (what: string) => `資料夾裡沒有找到 ${what}。現在念短音節。`,

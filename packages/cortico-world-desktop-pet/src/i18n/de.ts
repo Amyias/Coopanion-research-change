@@ -183,12 +183,9 @@ const de: Translation<PetText> = {
     noKey: "Für PDF-, Word- und PowerPoint-Dateien wird der DeepSeek-Schlüssel deines Chat-Dienstes gebraucht. Er wurde nicht gefunden, oder Gemeinsamer DeepSeek-Schlüssel ist aus.",
   },
   naturalVoice: {
-    sample: (name: string) => `Hallo, ich bin ${name}. So klinge ich ab jetzt.`,
-    notShown: "Coo ist nicht auf dem Desktop. Hol ihn zuerst hervor und versuche es dann erneut.",
     noKey: "In deinem Chat-Dienst wurde kein DeepSeek-Schlüssel gefunden, oder Gemeinsamer DeepSeek-Schlüssel ist aus. Vorerst werden Silben gesprochen.",
     language: "Die DeepSeek-Stimmen sprechen die aktuelle App-Sprache noch nicht. Vorerst werden Silben gesprochen.",
     refused: (why: string) => `DeepSeek hat die Anfrage abgelehnt (${why}). Prüfe Schlüssel und Guthaben. Vorerst werden Silben gesprochen.`,
-    failed: (why: string) => `Die Stimme konnte nicht abgerufen werden: ${why}`,
     local: {
       noFolder: "Der Traumwebstuhl ist nicht heruntergeladen, und es ist kein Ordner angegeben. Vorerst werden Silben gesprochen.",
       missing: (what: string) => `${what} wurde im Ordner nicht gefunden. Vorerst werden Silben gesprochen.`,

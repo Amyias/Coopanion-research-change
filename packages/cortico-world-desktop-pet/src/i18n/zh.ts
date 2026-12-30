@@ -204,14 +204,11 @@ export default {
     empty: "这是空文件",
     noKey: "读 PDF、Word、PPT 要用聊天服务里的 DeepSeek Key。没有找到这个 Key，或「共用 DeepSeek Key」已关掉。",
   },
-  /** 自然语音:试听的话,以及没法读出时的说明 */
+  /** 自然语音没法读出时的说明 */
   naturalVoice: {
-    sample: (name: string) => `你好，我是${name}，以后我就用这个声音说话。`,
-    notShown: "Coo 不在桌面上，先让它出来再试听。",
     noKey: "没有找到聊天服务的 DeepSeek Key，或「共用 DeepSeek Key」已关掉。现在念短音节。",
     language: "DeepSeek 的声音还不会说当前的应用语言。现在念短音节。",
     refused: (why: string) => `DeepSeek 拒绝了请求（${why}），请检查 Key 和余额。现在念短音节。`,
-    failed: (why: string) => `没能取得语音：${why}`,
     local: {
       noFolder: "织梦机还没有下载，也没有填写文件夹。现在念短音节。",
       missing: (what: string) => `文件夹里没有找到 ${what}。现在念短音节。`,
