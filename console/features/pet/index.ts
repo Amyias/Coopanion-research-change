@@ -96,6 +96,7 @@ const KEYS = {
   panByPosition: `${K}.sounds.panByPosition`,
   speech: `${K}.speech.enabled`,
   speechVoice: `${K}.speech.voice`,
+  speechLocalFolder: `${K}.speech.localFolder`,
   speechPitch: `${K}.speech.pitch`,
   speechPitchHz: `${K}.speech.pitchHz`,
   speechSpeed: `${K}.speech.speed`,
@@ -608,7 +609,7 @@ async function mount(ctx: PageContext): Promise<void> {
   const speechSheet = ui.sheet({ title: S.speechTitle });
   const speech = ui.checkbox(S.speech, { onChange: (on) => { void save(KEYS.speech, on, SOUND_GROUP, speech.el); renderSpeech(); } });
   let voicePick = 'syllables';
-  const voice = ui.segmented(['syllables', 'stella'].map((value) => ({ value, label: S.speechVoices[value] ?? value })), {
+  const voice = ui.segmented(['syllables', 'stella', 'local'].map((value) => ({ value, label: S.speechVoices[value] ?? value })), {
     size: 'sm',
     onSelect: (v) => { voicePick = v; void save(KEYS.speechVoice, v, SOUND_GROUP, voice.el); renderSpeech(); },
   });
@@ -622,6 +623,16 @@ async function mount(ctx: PageContext): Promise<void> {
   voiceProblem.hidden = true;
   const voiceBox = ui.h('div', 'companion-switchbox companion-steps');
   voiceBox.append(voice.el, tryVoice, voiceProblem);
+  /** The local voice's folder, shown while that voice is picked. */
+  const localFolder = ui.input();
+  localFolder.addEventListener('change', () => {
+    // a path copied in Explorer comes in quotes
+    localFolder.value = localFolder.value.trim().replace(/^"(.*)"$/, '$1');
+    if (localFolder.value === localFolder.dataset.saved) return;
+    localFolder.dataset.saved = localFolder.value;
+    void save(KEYS.speechLocalFolder, localFolder.value, SOUND_GROUP, localFolder);
+  }, { signal });
+  localFolder.addEventListener('keydown', (e) => { if (e.key === 'Enter') localFolder.blur(); }, { signal });
   /** A step picker with the custom number under it, shown while 自定义 is picked. */
   const stepPicker = (labels: Record<string, string>, levelKey: string, numKey: string, range: typeof SPEECH_PITCH, unit: string) => {
     let level = 'mid';
@@ -663,6 +674,8 @@ async function mount(ctx: PageContext): Promise<void> {
   };
   const pitch = stepPicker(S.speechPitchLevels, KEYS.speechPitch, KEYS.speechPitchHz, SPEECH_PITCH, 'Hz');
   const speed = stepPicker(S.speechSpeedLevels, KEYS.speechSpeed, KEYS.speechRate, SPEECH_RATE, S.speechRateUnit);
+  const localRow = row(S.speechLocalFolder, localFolder, S.speechLocalHint);
+  localRow.hidden = true;
   const pitchRow = row(S.speechPitch, pitch.box);
   const speedRow = row(S.speechSpeed, speed.box);
   const voiceRow = row(S.speechVoice, voiceBox, [S.speechVoiceHint, S.speechTryHint]);
@@ -674,6 +687,9 @@ async function mount(ctx: PageContext): Promise<void> {
     for (const b of voice.el.querySelectorAll('button')) b.disabled = !audible;
     tryVoice.disabled = !audible;
     voiceRow.classList.toggle('is-off', !audible);
+    localRow.hidden = voicePick !== 'local';
+    localFolder.disabled = !audible;
+    localRow.classList.toggle('is-off', !audible);
     const syllables = audible && voicePick === 'syllables';
     for (const [r, picker] of [[pitchRow, pitch], [speedRow, speed]] as const) {
       picker.setEnabled(syllables);
@@ -683,6 +699,7 @@ async function mount(ctx: PageContext): Promise<void> {
   speechSheet.body.append(
     row(S.speechTitle, speech.el, [S.speechHint, S.worldScope]),
     voiceRow,
+    localRow,
     pitchRow,
     speedRow,
   );
@@ -835,6 +852,7 @@ async function mount(ctx: PageContext): Promise<void> {
     renderKinds();
     if (typeof soundValues[KEYS.speech] === 'boolean') speech.setChecked(soundValues[KEYS.speech] as boolean);
     if (typeof soundValues[KEYS.speechVoice] === 'string') { voicePick = soundValues[KEYS.speechVoice] as string; voice.setValue(voicePick); }
+    if (typeof soundValues[KEYS.speechLocalFolder] === 'string' && active !== localFolder) localFolder.value = localFolder.dataset.saved = soundValues[KEYS.speechLocalFolder] as string;
     pitch.sync(soundValues);
     speed.sync(soundValues);
     renderSpeech();
