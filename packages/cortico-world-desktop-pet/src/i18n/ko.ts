@@ -299,7 +299,7 @@ const ko: Translation<PetText> = {
     snoreSeconds: { title: '코골이 시간', suffix: '초', description: '잠들 때마다 이만큼 코를 곤 뒤 조용해지며, z는 계속 떠오릅니다. 0 = 깰 때까지 코골이.' },
     panByPosition: { title: '위치에 따라 좌우 배분', description: 'Coo가 있는 쪽으로 소리가 치우칩니다. 끄면 가운데에서 재생됩니다.' },
     speech: { title: '말소리', description: '말풍선에 글자가 나올 때마다 음절을 읽어 「말하기」 효과음 대신 냅니다. 「말하기」를 끄면 나지 않습니다.' },
-    speechVoice: { title: "목소리", description: "syllables는 짧은 음절로 읽으며 무료입니다. stella는 DeepSeek의 여성 목소리로, 중국어·영어·일본어·한국어 글을 그대로 읽습니다. 글자 수만큼 요금이 들고 채팅용 DeepSeek 키를 사용합니다. 읽지 못하면 짧은 음절로 대신합니다. local은 직접 준비한 폴더로 이 컴퓨터에서 음성을 합성하며, 중국어와 영어를 지원합니다." },
+    speechVoice: { title: "목소리", description: "syllables는 짧은 음절로 읽으며 무료입니다. stella는 DeepSeek의 여성 목소리로, 중국어·영어·일본어·한국어 글을 그대로 읽습니다. 글자 수만큼 요금이 들고 채팅용 DeepSeek 키를 사용합니다. 읽지 못하면 짧은 음절로 대신합니다. local은 설정 페이지에서 다운로드한 것이나 직접 준비한 폴더로 이 컴퓨터에서 음성을 합성하며, 중국어와 영어를 지원합니다." },
     speechLocalFolder: { title: "꿈 직조기 폴더", description: "비워 두면 설정 페이지에서 다운로드한 것을 사용합니다. 직접 준비한 폴더에는 Breeze-TTS-2.cpp의 breeze-server와 .gguf 모델이 필요합니다. 직접 준비한 .breeze 음성은 voices에 넣습니다. 실행 중에는 비디오 메모리를 약 3GB 사용하고, 10분 동안 읽지 않으면 종료됩니다." },
     speechLocalVoice: { title: "꿈 직조기 목소리", description: "voices 안의 파일 이름(.breeze 제외). 비워 두면 이름순으로 첫 번째를, 하나도 없으면 기본 제공되는 daily를 사용합니다." },
     speechPitch: { title: '말소리 높이', description: (a: number, b: number, c: number) => `low, mid, high는 각각 ${a}, ${b}, ${c} Hz이며 custom은 사용자 지정 높이를 씁니다.` },

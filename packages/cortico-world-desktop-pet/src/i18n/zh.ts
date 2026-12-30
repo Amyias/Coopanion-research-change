@@ -330,7 +330,7 @@ export default {
     snoreSeconds: { title: '呼噜时长', suffix: '秒', description: '每次睡着后打这么久呼噜就安静下来，Z 照样飘；0 = 一直打到醒。' },
     panByPosition: { title: '按位置分配左右声道', description: '声音偏向 Coo 所在的一侧，关闭后居中播放。' },
     speech: { title: '说话声', description: '开启后气泡逐字冒出时念出音节，代替「说话」类的叽咕声；「说话」类关掉时也不出声。' },
-    speechVoice: { title: "声音", description: "syllables 念短音节，免费；stella 是 DeepSeek 的女声「海星」，读出原文，按字数收费，使用聊天的 DeepSeek Key，会说中文、英语、日语和韩语。没能读出时改念短音节。local 在这台电脑上合成语音，需要自备文件夹，会说中文和英语。" },
+    speechVoice: { title: "声音", description: "syllables 念短音节，免费；stella 是 DeepSeek 的女声「海星」，读出原文，按字数收费，使用聊天的 DeepSeek Key，会说中文、英语、日语和韩语。没能读出时改念短音节。local 在这台电脑上合成语音，可以在设置页下载，也可以自备文件夹，会说中文和英语。" },
     speechLocalFolder: { title: "织梦机文件夹", description: "留空时用设置页下载的。自己的文件夹里要有 Breeze-TTS-2.cpp 的 breeze-server 和一个 .gguf 模型；voices 里可以放自己的 .breeze 声音。运行时约占 3GB 显存，10 分钟没有念文字时关闭。" },
     speechLocalVoice: { title: "织梦机的声音", description: "voices 里的文件名，不含 .breeze；留空时用按名称排在最前的一个，一个都没有时用附带的 daily。" },
     speechPitch: { title: '说话声音高', description: (a: number, b: number, c: number) => `low、mid、high 依次为 ${a}、${b}、${c} Hz；custom 用自定义音高。` },

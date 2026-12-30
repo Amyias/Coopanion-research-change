@@ -80,6 +80,7 @@ export const S: Partial<typeof en> = {
   speechVoice: "聲音",
   speechVoices: { syllables: "短音節", stella: "海星（女聲）", local: "織夢機" } as Record<string, string>,
   speechVoiceHint: "海星是 DeepSeek 的自然語音，會讀出氣泡裡的原文。氣泡文字會傳給 DeepSeek，按字數從你的餘額扣費；短音節免費。沒能讀出時改念短音節。",
+  speechStarting: "織夢機正在啟動，可能需要一分鐘。啟動好之前只顯示文字。",
   loom: {
     title: "下載織夢機",
     start: "下載",
@@ -98,7 +99,7 @@ export const S: Partial<typeof en> = {
     askOk: "同意並下載",
   },
   speechLocalFolder: "織夢機資料夾",
-  speechLocalHint: "留空時用下載的。自己的資料夾裡要有 Breeze-TTS-2.cpp 的 breeze-server 和一個 .gguf 模型。voices 資料夾裡可以放自己的 .breeze 聲音，沒有時用附帶的日常聲：來自 B 站 @萌音nya 的 jingjing-voice，只限非商業使用。語音在這台電腦上合成，不傳送文字，會說中文和英語。執行時約佔 3GB 顯存，10 分鐘沒有念文字時關閉；啟動好之前念短音節。",
+  speechLocalHint: "留空時用下載的。自己的資料夾裡要有 Breeze-TTS-2.cpp 的 breeze-server 和一個 .gguf 模型。voices 資料夾裡可以放自己的 .breeze 聲音，沒有時用附帶的日常聲：來自 B 站 @萌音nya 的 jingjing-voice，只限非商業使用。語音在這台電腦上合成，不傳送文字，會說中文和英語。執行時約佔 3GB 顯存，10 分鐘沒有念文字時關閉；啟動好之前只顯示文字。",
   speechPitch: '音高',
   speechSpeed: '語速',
   speechPitchLevels: { low: '低', mid: '中', high: '高', custom: '自訂' } as Record<string, string>,

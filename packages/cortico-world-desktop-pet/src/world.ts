@@ -439,6 +439,8 @@ export class DesktopPetWorld implements World {
   /** The natural voice that can take the syllables' place. */
   private readonly naturalVoice: DeepSeekVoice;
   private readonly localVoice: LocalVoice;
+  /** The local voice's settings last passed on, null before the first time. */
+  private localVoiceKey: string | null = null;
   /** DeepSeek's key as last read (`lentKey`). */
   private keyRead = { value: '', at: -Infinity };
   private windowHost: WindowHost | null = null;
@@ -1148,8 +1150,18 @@ export class DesktopPetWorld implements World {
     return this.voicePicked() === 'local' && this.cfg.speech.enabled && this.cfg.sound && this.cfg.sounds.talk;
   }
 
+  /** The local voice is picked and can read, but its program does not answer yet: the pages write the text out without a sound. */
+  private voiceStarting(): boolean {
+    return this.localVoiceWanted() && !this.localVoice.ready && this.voiceProblem() === null;
+  }
+
+  /** Passes the settings on; the voice just picked (or downloaded, or switched on again) starts at once, not with the first line. */
   private configureLocalVoice(): void {
-    this.localVoice.configure(this.localVoiceWanted() ? this.localVoiceSettings() : null);
+    const settings = this.localVoiceWanted() ? this.localVoiceSettings() : null;
+    this.localVoice.configure(settings);
+    const key = JSON.stringify(settings), was = this.localVoiceKey;
+    this.localVoiceKey = key;
+    if (settings && was !== null && was !== key && this.onDesktop && this.voiceProblem() === null) this.localVoice.warm();
   }
 
   /** The person did something Coo may answer, or Coo speaks: the local voice's program starts, or stays, for the lines to come. */
@@ -1194,7 +1206,7 @@ export class DesktopPetWorld implements World {
       roam: this.quiet?.roam ?? this.cfg.roam,
       sound: this.quiet?.sound ?? this.cfg.sound,
       sounds: this.cfg.sounds,
-      speech: { ...speechFor(this.cfg.speech), voice: this.voiceInForce() },
+      speech: { ...speechFor(this.cfg.speech), voice: this.voiceInForce(), starting: this.voiceStarting() },
       theme: this.cfg.theme,
       rememberPosition: this.cfg.rememberPosition,
       // read by the page from `init` only
@@ -2973,6 +2985,8 @@ export class DesktopPetWorld implements World {
       screen: this.screen,
       /** Why the natural voice picked for the speech cannot read, in the app language. */
       voiceProblem: this.voicePicked() ? this.voiceProblem() : null,
+      /** The local voice's program is loading. */
+      voiceStarting: this.localVoiceWanted() && this.localVoice.loading,
       loom: { ...this.loom.state(), supported: this.loom.supported },
       /** The Habits page's two rows, legacy values read as they now mean. */
       wake: { wakeOn: this.cfg.touch.wakeOn, wakeKinds: this.cfg.touch.wakeKinds },

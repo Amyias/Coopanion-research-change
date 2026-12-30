@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { voiceCharSeconds } from '../packages/cortico-world-desktop-pet/src/speech/deepseek-voice.ts';
+import { createSpeech } from '../packages/cortico-world-desktop-pet/web/speech.js';
 import { FIRST_AUDIO_MS, charSeconds, createVoice, pcmReader } from '../packages/cortico-world-desktop-pet/web/voice.js';
 
 const RATE = 24000;
@@ -123,5 +124,28 @@ describe('the natural voice in the page', () => {
 
   it('takes as long for a character as the World reckons', () => {
     for (const ch of '今あア한aÉя7，。!…♪ ') expect(charSeconds(ch), ch).toBe(voiceCharSeconds(ch));
+  });
+});
+
+describe('the syllables while the picked voice is starting', () => {
+  it('are not heard: the text is written out without a sound, to its end even when the voice is ready meanwhile', () => {
+    const asked = [];
+    let reads = false;
+    const voice = { configure: (on) => { reads = on; }, begin: () => reads, pace: () => null, stop() {}, get reads() { return reads; } };
+    const speech = createSpeech({ output: () => null }, { voice, onUnit() {}, base: 'http://127.0.0.1/none/', unitsOf: async (text) => { asked.push(text); return []; } });
+    globalThis.fetch = async () => ({ ok: false, status: 404 });
+    globalThis.location ??= { href: 'http://127.0.0.1/' };
+    speech.configure({ enabled: true, voice: null, starting: true });
+    expect(speech.natural).toBe(true);
+    speech.begin('你好');
+    expect([speech.pace(), speech.active, speech.reveal(0)]).toEqual([null, true, true]);
+    speech.configure({ enabled: true, voice: 'local', starting: false });
+    expect(speech.reveal(1)).toBe(true);
+    expect(asked).toEqual([]);
+    speech.configure({ enabled: true, voice: null, starting: false });
+    expect(speech.natural).toBe(false);
+    speech.begin('再见');
+    expect(speech.active).toBe(false);
+    expect(asked).toEqual(['再见']);
   });
 });

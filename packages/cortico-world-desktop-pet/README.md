@@ -136,7 +136,7 @@ Windows 上每 0.8 秒用 GDI 取一小块身体周围的屏幕像素来比,其�
 选 `local`(界面上叫「织梦机」)时由使用者下载或自备的 [Breeze-TTS-2.cpp](https://github.com/HoppouAI/Breeze-TTS-2.cpp) 在本机合成(`src/speech/local-voice.ts`),支持应用语言为中文和英语。`speech.localFolder` 里要有
 `breeze-server` 和一个 `.gguf` 模型(都往下找 3 层),自己的声音放在 `voices/*.breeze`;`speech.localFolder` 空着用设置页下载的那份(`src/runtime/loom.ts`,放在模型目录的 `dream-loom/`)。`speech.localVoice` 写声音的文件名(不含 `.breeze`),空着用按名称排在最前的一个。
 `voices/` 里没有时用随包的 `src/speech/voices/daily.breeze`,作者和使用条件见同目录的 `CREDITS.md`。
-程序只监听 127.0.0.1 的空闲端口，文本编码器放在 CPU 上(`--te-cpu`),运行时约占 3GB 显存。使用者说话、打字、触碰或 `pet_say` 时启动,启动好之前念短音节；10 分钟没有念文字、换掉声音或关掉声音时结束。
+程序只监听 127.0.0.1 的空闲端口，文本编码器放在 CPU 上(`--te-cpu`),运行时约占 3GB 显存。选好声音、使用者说话、打字、触碰或 `pet_say` 时启动,启动好之前气泡只出文字、不念短音节；10 分钟没有念文字、换掉声音或关掉声音时结束。
 程序由子进程 `local-voice-child.ts` 看管，bot 进程无论怎样退出，它都跟着结束。程序自己退出后 5 分钟内不再启动，换声音或文件夹会立即重试。
 
 打字框可以附文件:拖到桌宠页上、粘贴或点回形针,每条消息 3 个,页面经 `POST /api/document` 交给 World,按内容认类型(PDF、doc、docx、ppt、pptx、UTF-8/UTF-16/GB 18030 文本)。

@@ -80,6 +80,7 @@ export const S: Partial<typeof en> = {
   speechVoice: "Timbre",
   speechVoices: { syllables: "Syllabes", stella: "Stella (femme)", local: "Tisse-rêves" } as Record<string, string>,
   speechVoiceHint: "Stella est une voix naturelle de DeepSeek qui lit le texte même. Le texte des bulles est envoyé à DeepSeek et facturé au caractère sur votre solde ; les syllabes sont gratuites. Elles prennent le relais quand Stella ne peut pas lire.",
+  speechStarting: "Tisse-rêves démarre, ce qui peut prendre une minute. En attendant, seul le texte s'affiche.",
   loom: {
     title: "Télécharger Tisse-rêves",
     start: "Télécharger",
@@ -98,7 +99,7 @@ export const S: Partial<typeof en> = {
     askOk: "Accepter et télécharger",
   },
   speechLocalFolder: "Dossier de Tisse-rêves",
-  speechLocalHint: "Laissez vide pour utiliser celui qui a été téléchargé. Un dossier à vous doit contenir breeze-server de Breeze-TTS-2.cpp et un modèle .gguf. Vos propres voix .breeze vont dans un dossier voices ; sinon, c'est la voix fournie qui lit : elle vient de @萌音nya (Bilibili), projet jingjing-voice, pour un usage non commercial uniquement. La voix est synthétisée sur cet ordinateur, en chinois et en anglais, et aucun texte n'est envoyé. Elle occupe environ 3 Go de mémoire vidéo en marche et se ferme après 10 minutes sans lecture ; les syllabes sont utilisées jusqu'à son démarrage.",
+  speechLocalHint: "Laissez vide pour utiliser celui qui a été téléchargé. Un dossier à vous doit contenir breeze-server de Breeze-TTS-2.cpp et un modèle .gguf. Vos propres voix .breeze vont dans un dossier voices ; sinon, c'est la voix fournie qui lit : elle vient de @萌音nya (Bilibili), projet jingjing-voice, pour un usage non commercial uniquement. La voix est synthétisée sur cet ordinateur, en chinois et en anglais, et aucun texte n'est envoyé. Elle occupe environ 3 Go de mémoire vidéo en marche et se ferme après 10 minutes sans lecture ; seul le texte s'affiche jusqu'à son démarrage.",
   speechPitch: 'Hauteur',
   speechSpeed: 'Débit',
   speechPitchLevels: { low: 'Grave', mid: 'Moyenne', high: 'Aiguë', custom: 'Personnalisée' } as Record<string, string>,

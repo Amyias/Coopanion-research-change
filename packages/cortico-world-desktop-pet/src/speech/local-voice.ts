@@ -4,7 +4,7 @@
  * `voices/<name>.breeze`; without one the voice in `./voices` reads (its author and terms: `voices/CREDITS.md`).
  *
  * The program takes seconds to load and about 3 GB of video memory while it runs, so it starts with `warm()` and ends
- * after IDLE_MS without a line. Until `ready`, the syllables read.
+ * after IDLE_MS without a line. Until `ready`, the bubbles are written out without a sound.
  */
 import { fork, type ChildProcess } from 'node:child_process';
 import { readdirSync } from 'node:fs';
@@ -111,6 +111,9 @@ export class LocalVoice {
       void this.stop();
     } else if (this.run?.ready && this.now() - this.lastUsed > IDLE_MS) void this.stop();
   }
+
+  /** The program was started and does not answer yet. */
+  get loading(): boolean { return this.starting !== null && !this.ready; }
 
   /** The program runs and answers. */
   get ready(): boolean { return this.run?.ready === true; }

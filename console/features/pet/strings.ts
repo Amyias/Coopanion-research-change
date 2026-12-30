@@ -89,6 +89,7 @@ const zh = {
   speechVoice: "声音",
   speechVoices: { syllables: "短音节", stella: "海星（女声）", local: "织梦机" } as Record<string, string>,
   speechVoiceHint: "海星是 DeepSeek 的自然语音，会读出气泡里的原文。气泡文字会发给 DeepSeek，按字数从你的余额里扣费；短音节免费。没能读出时改念短音节。",
+  speechStarting: "织梦机正在启动，可能需要一分钟。启动好之前只显示文字。",
   loom: {
     title: "下载织梦机",
     start: "下载",
@@ -107,7 +108,7 @@ const zh = {
     askOk: "同意并下载",
   },
   speechLocalFolder: "织梦机文件夹",
-  speechLocalHint: "留空时用下载的。自己的文件夹里要有 Breeze-TTS-2.cpp 的 breeze-server 和一个 .gguf 模型。voices 文件夹里可以放自己的 .breeze 声音，没有时用附带的日常声：来自 B 站 @萌音nya 的 jingjing-voice，只限非商业使用。语音在这台电脑上合成，不发送文字，会说中文和英语。运行时约占 3GB 显存，10 分钟没有念文字时关闭；启动好之前念短音节。",
+  speechLocalHint: "留空时用下载的。自己的文件夹里要有 Breeze-TTS-2.cpp 的 breeze-server 和一个 .gguf 模型。voices 文件夹里可以放自己的 .breeze 声音，没有时用附带的日常声：来自 B 站 @萌音nya 的 jingjing-voice，只限非商业使用。语音在这台电脑上合成，不发送文字，会说中文和英语。运行时约占 3GB 显存，10 分钟没有念文字时关闭；启动好之前只显示文字。",
   speechPitch: '音高',
   speechSpeed: '语速',
   speechPitchLevels: { low: '低', mid: '中', high: '高', custom: '自定义' } as Record<string, string>,
@@ -267,6 +268,7 @@ export const en: typeof zh = {
   speechVoice: "Voice",
   speechVoices: { syllables: "Syllables", stella: "Stella (female)", local: "Dream Loom" } as Record<string, string>,
   speechVoiceHint: "Stella is a natural DeepSeek voice that reads the actual text. Bubble text is sent to DeepSeek and charged to your balance by the character; syllables are free. Syllables take over whenever Stella cannot read.",
+  speechStarting: "Dream Loom is starting, which can take a minute. Until then, bubbles show text without sound.",
   loom: {
     title: "Download Dream Loom",
     start: "Download",
@@ -285,7 +287,7 @@ export const en: typeof zh = {
     askOk: "Agree and download",
   },
   speechLocalFolder: "Dream Loom folder",
-  speechLocalHint: "Leave it empty to use the downloaded one. A folder of your own needs breeze-server of Breeze-TTS-2.cpp and a .gguf model. .breeze voices of your own go in a voices folder; without one, the supplied voice reads: from @萌音nya's jingjing-voice (Bilibili), for non-commercial use only. Speech is synthesized on this computer in Chinese and English, and no text is sent. It uses about 3 GB of video memory while it runs and closes after 10 minutes without reading; syllables are used until it has started.",
+  speechLocalHint: "Leave it empty to use the downloaded one. A folder of your own needs breeze-server of Breeze-TTS-2.cpp and a .gguf model. .breeze voices of your own go in a voices folder; without one, the supplied voice reads: from @萌音nya's jingjing-voice (Bilibili), for non-commercial use only. Speech is synthesized on this computer in Chinese and English, and no text is sent. It uses about 3 GB of video memory while it runs and closes after 10 minutes without reading; until it has started, bubbles show text without sound.",
   speechPitch: 'Pitch',
   speechSpeed: 'Speed',
   speechPitchLevels: { low: 'Low', mid: 'Medium', high: 'High', custom: 'Custom' } as Record<string, string>,

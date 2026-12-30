@@ -370,7 +370,7 @@ async function swapBody(s, signal) {
     // the new body stands where the old one stood; the first one drops in
     start: { x, ...(typeof y === 'number' ? { y } : {}), facing: was?.facing ?? (x < innerWidth / 2 ? 1 : -1), enter: body ? undefined : 'drop', skin: s, scheme: s.scheme },
     onEvent: (kind, d) => { if (body === holder.body) onBody(kind, d); },
-    onSound: (name, kind, ...args) => { if (body === holder.body) sfx.play(name, kind, ...args); },
+    onSound: (name, kind, ...args) => { if (body === holder.body) bodySound(name, kind, ...args); },
     onError: (err) => { if (body === holder.body) bodyFailed(pack.id, err); },
   });
   if (!next) return;
@@ -810,6 +810,11 @@ function bubbleRect() {
 
 /** The sound of a bubble with text opening; a natural voice begins a moment later, and the sound would stand alone before every line. */
 function popBubble() { if (!speech.natural) sfx.pop(); }
+/** A sound of the body's. The tones of its faces and gestures are left out of a line a natural voice reads, as the bubble's is. */
+function bodySound(name, kind, ...args) {
+  if (speech.natural && (kind === 'face' || kind === 'move') && item && item.kind !== 'dialog') return;
+  sfx.play(name, kind, ...args);
+}
 
 function startItem(it) {
   item = it;

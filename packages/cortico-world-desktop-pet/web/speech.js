@@ -14,7 +14,8 @@
  * one follows its tone a little, a question ends rising, an exclamation starts a semitone higher and louder.
  *
  * With a natural voice picked (voice.js), that voice reads the text and sets the bubble's pace (`pace`); the syllables
- * take over a text it does not read.
+ * take over a text it does not read. While the voice on this computer is still starting (`starting`), a text is written
+ * out without a sound, so the syllables are never heard in its place.
  */
 import { createVoice } from './voice.js';
 
@@ -80,6 +81,8 @@ export function createSpeech(sfx, {
     .then((r) => (r.ok ? r.json() : Promise.reject(new Error(`HTTP ${r.status}`)))).then((d) => d.units),
 } = {}) {
   let on = false, hz = 400, ups = 13;
+  /** The picked voice is still starting; `hushed`: it was when the text being typed began. */
+  let starting = false, hushed = false;
   /** The text the natural voice reads, null while it reads none. */
   let read = null;
   /** The bank once fetched: manifest and encoded audio; `buffer` once decoded. */
@@ -178,19 +181,21 @@ export function createSpeech(sfx, {
   }
 
   return {
-    /** `enabled`; `pitchHz`: the voice's pitch; `unitsPerSecond`: most units started a second; `voice`: the natural voice, null for the syllables. */
-    configure({ enabled, pitchHz, unitsPerSecond, voice: natural } = {}) {
+    /** `enabled`; `pitchHz`: the voice's pitch; `unitsPerSecond`: most units started a second; `voice`: the natural voice, null for the syllables; `starting`: the voice picked is not there yet. */
+    configure({ enabled, pitchHz, unitsPerSecond, voice: natural, starting: soon } = {}) {
       if (typeof enabled === 'boolean') { on = enabled; if (on) void fetchBank(); else this.stop(); }
       if (typeof pitchHz === 'number' && pitchHz > 0) hz = pitchHz;
       if (typeof unitsPerSecond === 'number' && unitsPerSecond > 0) ups = unitsPerSecond;
+      if (soon !== undefined) starting = soon === true;
       if (natural !== undefined || !on) voice.configure(on && Boolean(natural));
     },
     /** Whether the bubble types with speech's pauses and leaves the sound to it. */
-    get active() { return Boolean(ready()); },
+    get active() { return hushed || Boolean(ready()); },
     /** The bubble starts typing `t`, with `after` as its next text. */
     begin(t, after) {
       read = voice.begin(t, after) ? t : null;
-      if (read === null) beginUnits(t);
+      hushed = read === null && on && starting;
+      if (read === null && !hushed) beginUnits(t);
     },
     /** How many characters of the text the natural voice has read; null = it does not read it, `reveal` them. */
     pace() {
@@ -199,12 +204,13 @@ export function createSpeech(sfx, {
       if (n === null) { const t = read; read = null; beginUnits(t); }
       return n;
     },
-    /** A natural voice reads the next text. */
-    get natural() { return voice.reads; },
+    /** A natural voice reads the next text, or would once it has started. */
+    get natural() { return voice.reads || (on && starting); },
     /** The natural voice can be heard. */
     get sounding() { return voice.sounding; },
     /** Character `i` of the text just appeared; false = speech cannot play now, babble instead. */
     reveal(i) {
+      if (hushed) return true;
       const out = ready();
       if (!out) return false;
       if (byAt) speak(out, i); else { waiting.push(i); ask(); }
@@ -214,6 +220,7 @@ export function createSpeech(sfx, {
     stop() {
       voice.stop();
       read = null;
+      hushed = false;
       for (const s of playing) { try { s.stop(); } catch { /* not started */ } }
       playing.clear();
       for (const t of timers) clearTimeout(t);

@@ -127,6 +127,7 @@ interface HabitState {
   typeKey?: KeyState;
   throughPauseKey?: KeyState;
   voiceProblem?: string | null;
+  voiceStarting?: boolean;
   loom?: LoomState;
 }
 /** What the local voice downloads; `done` counts what is already here. */
@@ -617,7 +618,7 @@ async function mount(ctx: PageContext): Promise<void> {
     size: 'sm',
     onSelect: (v) => { voicePick = v; void save(KEYS.speechVoice, v, SOUND_GROUP, voice.el); renderSpeech(); },
   });
-  /** Why the picked voice does not read now (`voiceProblem` of the pet panel's state). */
+  /** Why the picked voice does not read now (`voiceProblem` of the pet panel's state), or that it is starting. */
   const voiceProblem = ui.h('p', 'home-note bad');
   voiceProblem.hidden = true;
   const voiceBox = ui.h('div', 'companion-switchbox companion-steps');
@@ -795,7 +796,8 @@ async function mount(ctx: PageContext): Promise<void> {
     }
   };
   function takeHabits(state: HabitState | null | undefined): void {
-    voiceProblem.textContent = state?.voiceProblem ?? '';
+    voiceProblem.textContent = state?.voiceProblem ?? (state?.voiceStarting ? S.speechStarting : '');
+    voiceProblem.classList.toggle('bad', !!state?.voiceProblem);
     voiceProblem.hidden = !voiceProblem.textContent;
     if (state?.loom) { loom = state.loom; renderLoom(); renderSpeech(); }
     if (state?.typeKey) typeKey.render(state.typeKey);

@@ -80,6 +80,7 @@ export const S: Partial<typeof en> = {
   speechVoice: "Sprecher",
   speechVoices: { syllables: "Silben", stella: "Stella (weiblich)", local: "Traumwebstuhl" } as Record<string, string>,
   speechVoiceHint: "Stella ist eine natürliche DeepSeek-Stimme, die den Text selbst vorliest. Der Text der Sprechblasen wird an DeepSeek gesendet und pro Zeichen über dein Guthaben berechnet; Silben sind kostenlos. Kann Stella nicht vorlesen, übernehmen die Silben.",
+  speechStarting: "Der Traumwebstuhl startet, das kann eine Minute dauern. Bis dahin erscheint nur der Text.",
   loom: {
     title: "Traumwebstuhl herunterladen",
     start: "Herunterladen",
@@ -98,7 +99,7 @@ export const S: Partial<typeof en> = {
     askOk: "Zustimmen und herunterladen",
   },
   speechLocalFolder: "Traumwebstuhl-Ordner",
-  speechLocalHint: "Leer lassen, um den heruntergeladenen zu verwenden. Ein eigener Ordner braucht breeze-server von Breeze-TTS-2.cpp und ein .gguf-Modell. Eigene .breeze-Stimmen gehören in den Ordner voices; ohne sie liest die mitgelieferte Stimme aus @萌音nyas jingjing-voice (Bilibili), nur für nicht kommerzielle Nutzung. Die Sprache entsteht auf diesem Computer, auf Chinesisch und Englisch; Text wird nicht gesendet. Im Betrieb belegt der Traumwebstuhl etwa 3 GB Grafikspeicher und wird nach 10 Minuten ohne Vorlesen beendet; bis er gestartet ist, werden Silben gesprochen.",
+  speechLocalHint: "Leer lassen, um den heruntergeladenen zu verwenden. Ein eigener Ordner braucht breeze-server von Breeze-TTS-2.cpp und ein .gguf-Modell. Eigene .breeze-Stimmen gehören in den Ordner voices; ohne sie liest die mitgelieferte Stimme aus @萌音nyas jingjing-voice (Bilibili), nur für nicht kommerzielle Nutzung. Die Sprache entsteht auf diesem Computer, auf Chinesisch und Englisch; Text wird nicht gesendet. Im Betrieb belegt der Traumwebstuhl etwa 3 GB Grafikspeicher und wird nach 10 Minuten ohne Vorlesen beendet; bis er gestartet ist, erscheint nur der Text.",
   speechPitch: 'Tonhöhe',
   speechSpeed: 'Tempo',
   speechPitchLevels: { low: 'Tief', mid: 'Mittel', high: 'Hoch', custom: 'Eigene' } as Record<string, string>,

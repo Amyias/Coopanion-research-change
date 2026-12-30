@@ -78,7 +78,8 @@ async function setup(localFolder: string, change: (cfg: DesktopPetConfigSection)
   cleanup.push(() => world.stop());
   const origin = world.petUrl.replace(/\/pet$/, '');
   const read = (text: string) => fetch(`${origin}/api/voice`, { method: 'POST', body: JSON.stringify({ text }) });
-  const picked = async () => ((await (await fetch(`${origin}/api/state`)).json()) as { speech: { voice: string | null } }).speech.voice;
+  const speech = async () => ((await (await fetch(`${origin}/api/state`)).json()) as { speech: { voice: string | null; starting: boolean } }).speech;
+  const picked = async () => (await speech()).voice;
   const page = await FakePage.open(origin);
   cleanup.push(() => page.close());
   /** The person writes to Coo, and the program answers. */
@@ -86,14 +87,14 @@ async function setup(localFolder: string, change: (cfg: DesktopPetConfigSection)
     page.send({ t: 'text', text: '在吗' });
     await until(async () => (await picked()) === 'local');
   };
-  return { world, cfg, read, picked, page, start };
+  return { world, cfg, read, speech, picked, page, start };
 }
 
 describe('the local voice', () => {
-  it('starts when the person writes, reads with the syllables until it answers, and ends with the World', async () => {
+  it('starts when the person writes, writes without a sound until it answers, and ends with the World', async () => {
     const dir = folder();
-    const { world, read, picked, start } = await setup(dir);
-    expect(await picked()).toBeNull();
+    const { world, read, speech, start } = await setup(dir);
+    expect(await speech()).toMatchObject({ voice: null, starting: true });
     expect(world.petState().voiceProblem).toBeNull();
     expect((await read('你好')).status).toBe(502);
     expect(lines(dir, 'pids')).toHaveLength(0);
@@ -105,6 +106,19 @@ describe('the local voice', () => {
     expect(alive(pid)).toBe(true);
     await world.stop();
     await until(() => !alive(pid));
+  });
+
+  it('starts at once when it is picked, and says so until it answers', async () => {
+    const dir = folder();
+    const { world, cfg, speech, picked } = await setup(dir, (c) => { c.speech.voice = 'syllables'; });
+    await new Promise((r) => setTimeout(r, 300));
+    expect(await speech()).toMatchObject({ voice: null, starting: false });
+    cfg.speech.voice = 'local';
+    await until(() => world.petState().voiceStarting === true);
+    await until(async () => (await picked()) === 'local');
+    expect(world.petState()).toMatchObject({ voiceStarting: false, voiceProblem: null });
+    expect(await speech()).toMatchObject({ starting: false });
+    expect(lines(dir, 'pids')).toHaveLength(1);
   });
 
   it('asks again while the program is still busy with a text given up', async () => {

@@ -80,6 +80,7 @@ export const S: Partial<typeof en> = {
   speechVoice: "Tipo de voz",
   speechVoices: { syllables: "Sílabas", stella: "Stella (feminina)", local: "Tear de sonhos" } as Record<string, string>,
   speechVoiceHint: "Stella é uma voz natural da DeepSeek que lê o próprio texto. O texto dos balões é enviado à DeepSeek e cobrado por caractere do seu saldo; as sílabas são gratuitas. Quando Stella não consegue ler, as sílabas assumem.",
+  speechStarting: "O Tear de sonhos está iniciando; pode levar um minuto. Até lá, só o texto aparece.",
   loom: {
     title: "Baixar o Tear de sonhos",
     start: "Baixar",
@@ -98,7 +99,7 @@ export const S: Partial<typeof en> = {
     askOk: "Aceitar e baixar",
   },
   speechLocalFolder: "Pasta do Tear de sonhos",
-  speechLocalHint: "Deixe vazio para usar o que foi baixado. Uma pasta sua precisa do breeze-server do Breeze-TTS-2.cpp e de um modelo .gguf. Suas próprias vozes .breeze ficam numa pasta voices; se não houver nenhuma, a voz incluída lê: ela é de @萌音nya (Bilibili), projeto jingjing-voice, somente para uso não comercial. A voz é gerada neste computador, em chinês e inglês, e nenhum texto é enviado. Em uso, ocupa cerca de 3 GB de memória de vídeo e fecha após 10 minutos sem ler; até iniciar, são usadas sílabas.",
+  speechLocalHint: "Deixe vazio para usar o que foi baixado. Uma pasta sua precisa do breeze-server do Breeze-TTS-2.cpp e de um modelo .gguf. Suas próprias vozes .breeze ficam numa pasta voices; se não houver nenhuma, a voz incluída lê: ela é de @萌音nya (Bilibili), projeto jingjing-voice, somente para uso não comercial. A voz é gerada neste computador, em chinês e inglês, e nenhum texto é enviado. Em uso, ocupa cerca de 3 GB de memória de vídeo e fecha após 10 minutos sem ler; até iniciar, só o texto aparece.",
   speechPitch: 'Tom',
   speechSpeed: 'Velocidade',
   speechPitchLevels: { low: 'Grave', mid: 'Médio', high: 'Agudo', custom: 'Personalizado' } as Record<string, string>,
