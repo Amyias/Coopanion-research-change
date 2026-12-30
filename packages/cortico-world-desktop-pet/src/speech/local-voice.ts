@@ -175,7 +175,7 @@ export class LocalVoice {
       if (this.run !== run) return;
       this.run = null;
       this.failure = { message, until: this.now() + FAILED_MS };
-      this.opts.log()?.warn(`本机语音停止了:${message}`);
+      this.opts.log()?.warn(`织梦机停止了:${message}`);
     };
     child.on('error', (err) => fail(err.message));
     child.on('exit', (code) => fail(last ? last.slice(0, 200) : `exit code ${code}`));
