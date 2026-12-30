@@ -188,6 +188,12 @@ const it: Translation<PetText> = {
     language: "Le voci di DeepSeek non parlano ancora la lingua attuale dell’app. Per ora si usano le sillabe.",
     refused: (why: string) => `DeepSeek ha rifiutato la richiesta (${why}). Controlla la chiave e il saldo. Per ora si usano le sillabe.`,
     failed: (why: string) => `Impossibile ottenere la voce: ${why}`,
+    local: {
+      noFolder: "Nessuna cartella impostata per la voce locale. Per ora si usano le sillabe.",
+      missing: (what: string) => `${what} non è stato trovato nella cartella. Per ora si usano le sillabe.`,
+      language: "La voce locale parla solo cinese e inglese. Per ora si usano le sillabe.",
+      stopped: (why: string) => `La voce locale non si è avviata o si è fermata (${why}). Per ora si usano le sillabe.`,
+    },
   },
   consent: {
     question: (items: string[]) => `Posso ${items.join(', ')}?`,
@@ -295,7 +301,9 @@ const it: Translation<PetText> = {
     snoreSeconds: { title: 'Durata del russare', suffix: 's', description: "In ogni sonno l'animaletto smette di russare dopo questo tempo; le z continuano a fluttuare. 0 = russa fino al risveglio." },
     panByPosition: { title: 'Bilanciamento in base alla posizione', description: 'I suoni pendono verso il lato in cui si trova Coo; disattivato, suonano al centro.' },
     speech: { title: 'Voce', description: 'Pronuncia una sillaba per ogni carattere che appare in un fumetto, al posto del borbottio di Parlare; tace mentre i suoni Parlare sono spenti.' },
-    speechVoice: { title: "Tipo di voce", description: "syllables pronuncia brevi sillabe, gratis. stella è una voce femminile di DeepSeek che legge il testo vero e proprio in cinese, inglese, giapponese e coreano; si paga a carattere e usa la chiave DeepSeek della chat. Quando non può leggere, subentrano le sillabe." },
+    speechVoice: { title: "Tipo di voce", description: "syllables pronuncia brevi sillabe, gratis. stella è una voce femminile di DeepSeek che legge il testo vero e proprio in cinese, inglese, giapponese e coreano; si paga a carattere e usa la chiave DeepSeek della chat. Quando non può leggere, subentrano le sillabe. local genera la voce su questo computer da una tua cartella, in cinese e inglese." },
+    speechLocalFolder: { title: "Cartella della voce locale", description: "Contiene breeze-server di Breeze-TTS-2.cpp, un modello .gguf e voci .breeze in voices. Quando è attiva usa circa 3 GB di memoria video e si chiude dopo 10 minuti senza leggere." },
+    speechLocalVoice: { title: "Nome della voce locale", description: "Un nome di file in voices, senza .breeze. Vuoto: il primo per nome." },
     speechPitch: { title: 'Altezza della voce', description: (a: number, b: number, c: number) => `low, mid e high sono ${a}, ${b} e ${c} Hz; custom usa l'altezza personalizzata.` },
     speechPitchHz: { title: 'Altezza personalizzata' },
     speechSpeed: { title: 'Velocità della voce', description: (a: number, b: number, c: number) => `Sillabe al secondo al massimo: low, mid e high sono ${a}, ${b} e ${c}; custom usa la velocità personalizzata. Più lenta del testo, la voce finisce dopo di esso.` },

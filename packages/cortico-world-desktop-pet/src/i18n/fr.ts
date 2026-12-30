@@ -188,6 +188,12 @@ const fr: Translation<PetText> = {
     language: "Les voix de DeepSeek ne parlent pas encore la langue de l'application. Les syllabes sont utilisées pour l'instant.",
     refused: (why: string) => `DeepSeek a refusé la demande (${why}). Vérifiez la clé et le solde. Les syllabes sont utilisées pour l'instant.`,
     failed: (why: string) => `Impossible d'obtenir la voix : ${why}`,
+    local: {
+      noFolder: "Aucun dossier n'est indiqué pour la voix locale. Les syllabes sont utilisées pour l'instant.",
+      missing: (what: string) => `${what} est introuvable dans le dossier. Les syllabes sont utilisées pour l'instant.`,
+      language: "La voix locale ne parle que chinois et anglais. Les syllabes sont utilisées pour l'instant.",
+      stopped: (why: string) => `La voix locale n'a pas démarré ou s'est arrêtée (${why}). Les syllabes sont utilisées pour l'instant.`,
+    },
   },
   consent: {
     question: (items: string[]) => `Je peux ${items.join(', ')} ?`,
@@ -295,7 +301,9 @@ const fr: Translation<PetText> = {
     snoreSeconds: { title: 'Durée des ronflements', suffix: 's', description: "À chaque sommeil, le compagnon se tait après avoir ronflé ce temps ; les z continuent de flotter. 0 = ronfler jusqu'au réveil." },
     panByPosition: { title: 'Répartir selon la position', description: 'Les sons penchent du côté où se trouve Coo ; désactivé, ils sont joués au centre.' },
     speech: { title: 'Voix', description: 'Prononce une syllabe à chaque caractère qui apparaît dans une bulle, à la place du babil de Parole ; muette quand les sons Parole sont coupés.' },
-    speechVoice: { title: "Timbre", description: "syllables lit de courtes syllabes, gratuitement. stella est une voix féminine de DeepSeek qui lit le texte même en chinois, anglais, japonais et coréen ; elle est facturée au caractère et utilise la clé DeepSeek du chat. Les syllabes prennent le relais quand elle ne peut pas lire." },
+    speechVoice: { title: "Timbre", description: "syllables lit de courtes syllabes, gratuitement. stella est une voix féminine de DeepSeek qui lit le texte même en chinois, anglais, japonais et coréen ; elle est facturée au caractère et utilise la clé DeepSeek du chat. Les syllabes prennent le relais quand elle ne peut pas lire. local synthétise la voix sur cet ordinateur à partir de votre dossier, en chinois et en anglais." },
+    speechLocalFolder: { title: "Dossier de la voix locale", description: "Contient breeze-server de Breeze-TTS-2.cpp, un modèle .gguf et des voix .breeze dans voices. Occupe environ 3 Go de mémoire vidéo en marche et se ferme après 10 minutes sans lecture." },
+    speechLocalVoice: { title: "Nom de la voix locale", description: "Un nom de fichier de voices, sans .breeze. Vide : le premier par nom." },
     speechPitch: { title: 'Hauteur de la voix', description: (a: number, b: number, c: number) => `low, mid et high valent ${a}, ${b} et ${c} Hz ; custom utilise la hauteur personnalisée.` },
     speechPitchHz: { title: 'Hauteur personnalisée' },
     speechSpeed: { title: 'Débit de la voix', description: (a: number, b: number, c: number) => `Syllabes par seconde au plus : low, mid et high valent ${a}, ${b} et ${c} ; custom utilise le débit personnalisé. Plus lente que le texte, la voix finit après lui.` },

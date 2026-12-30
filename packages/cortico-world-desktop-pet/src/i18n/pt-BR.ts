@@ -188,6 +188,12 @@ const ptBR: Translation<PetText> = {
     language: "As vozes da DeepSeek ainda não falam o idioma atual do app. Por enquanto são usadas sílabas.",
     refused: (why: string) => `A DeepSeek recusou a solicitação (${why}). Verifique a chave e o saldo. Por enquanto são usadas sílabas.`,
     failed: (why: string) => `Não foi possível obter a voz: ${why}`,
+    local: {
+      noFolder: "Nenhuma pasta definida para a voz local. Por enquanto são usadas sílabas.",
+      missing: (what: string) => `${what} não foi encontrado na pasta. Por enquanto são usadas sílabas.`,
+      language: "A voz local só fala chinês e inglês. Por enquanto são usadas sílabas.",
+      stopped: (why: string) => `A voz local não iniciou ou parou (${why}). Por enquanto são usadas sílabas.`,
+    },
   },
   consent: {
     question: (items: string[]) => `Posso ${items.join(', ')}?`,
@@ -295,7 +301,9 @@ const ptBR: Translation<PetText> = {
     snoreSeconds: { title: 'Duração do ronco', suffix: 's', description: 'Em cada soneca o pet para de roncar depois desse tempo; os z continuam flutuando. 0 = roncar até acordar.' },
     panByPosition: { title: 'Panorama pela posição', description: 'Os sons pendem para o lado onde o Coo está; desligado, tocam no centro.' },
     speech: { title: 'Voz', description: 'Diz uma sílaba a cada caractere que aparece num balão, no lugar do balbucio de Fala; fica muda enquanto os sons de Fala estão desligados.' },
-    speechVoice: { title: "Tipo de voz", description: "syllables diz sílabas curtas, de graça. stella é uma voz feminina da DeepSeek que lê o próprio texto em chinês, inglês, japonês e coreano; é cobrada por caractere e usa a chave da DeepSeek do chat. Quando ela não consegue ler, as sílabas assumem." },
+    speechVoice: { title: "Tipo de voz", description: "syllables diz sílabas curtas, de graça. stella é uma voz feminina da DeepSeek que lê o próprio texto em chinês, inglês, japonês e coreano; é cobrada por caractere e usa a chave da DeepSeek do chat. Quando ela não consegue ler, as sílabas assumem. local gera a voz neste computador com uma pasta sua, em chinês e inglês." },
+    speechLocalFolder: { title: "Pasta da voz local", description: "Contém o breeze-server do Breeze-TTS-2.cpp, um modelo .gguf e vozes .breeze em voices. Em uso, ocupa cerca de 3 GB de memória de vídeo e fecha após 10 minutos sem ler." },
+    speechLocalVoice: { title: "Nome da voz local", description: "Um nome de arquivo em voices, sem .breeze. Vazio: o primeiro por nome." },
     speechPitch: { title: 'Tom da voz', description: (a: number, b: number, c: number) => `low, mid e high são ${a}, ${b} e ${c} Hz; custom usa o tom personalizado.` },
     speechPitchHz: { title: 'Tom personalizado' },
     speechSpeed: { title: 'Velocidade da voz', description: (a: number, b: number, c: number) => `Sílabas por segundo no máximo: low, mid e high são ${a}, ${b} e ${c}; custom usa a velocidade personalizada. Mais lenta que o texto, a voz termina depois dele.` },

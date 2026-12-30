@@ -188,6 +188,12 @@ const de: Translation<PetText> = {
     language: "Die DeepSeek-Stimmen sprechen die aktuelle App-Sprache noch nicht. Vorerst werden Silben gesprochen.",
     refused: (why: string) => `DeepSeek hat die Anfrage abgelehnt (${why}). Prüfe Schlüssel und Guthaben. Vorerst werden Silben gesprochen.`,
     failed: (why: string) => `Die Stimme konnte nicht abgerufen werden: ${why}`,
+    local: {
+      noFolder: "Für die lokale Stimme ist kein Ordner angegeben. Vorerst werden Silben gesprochen.",
+      missing: (what: string) => `${what} wurde im Ordner nicht gefunden. Vorerst werden Silben gesprochen.`,
+      language: "Die lokale Stimme spricht nur Chinesisch und Englisch. Vorerst werden Silben gesprochen.",
+      stopped: (why: string) => `Die lokale Stimme ist nicht gestartet oder wurde beendet (${why}). Vorerst werden Silben gesprochen.`,
+    },
   },
   consent: {
     question: (items: string[]) => `Darf ich ${items.join(', ')}?`,
@@ -295,7 +301,9 @@ const de: Translation<PetText> = {
     snoreSeconds: { title: 'Schnarchdauer', suffix: 's', description: 'In jedem Schlaf wird das Haustier nach so langem Schnarchen still; die Zs schweben weiter. 0 = schnarchen bis zum Aufwachen.' },
     panByPosition: { title: 'Nach Position verteilen', description: 'Töne kommen von der Seite, auf der Coo steht; aus, werden sie mittig abgespielt.' },
     speech: { title: 'Stimme', description: 'Spricht für jedes Zeichen, das in einer Sprechblase erscheint, eine Silbe statt des Plapperns von Sprechen; stumm, solange Sprechen-Töne aus sind.' },
-    speechVoice: { title: "Sprecher", description: "syllables spricht kurze Silben, kostenlos. stella ist eine weibliche DeepSeek-Stimme, die den Text selbst auf Chinesisch, Englisch, Japanisch und Koreanisch vorliest; sie wird pro Zeichen berechnet und nutzt den DeepSeek-Schlüssel des Chats. Kann sie nicht vorlesen, übernehmen die Silben." },
+    speechVoice: { title: "Sprecher", description: "syllables spricht kurze Silben, kostenlos. stella ist eine weibliche DeepSeek-Stimme, die den Text selbst auf Chinesisch, Englisch, Japanisch und Koreanisch vorliest; sie wird pro Zeichen berechnet und nutzt den DeepSeek-Schlüssel des Chats. Kann sie nicht vorlesen, übernehmen die Silben. local erzeugt die Sprache auf diesem Computer aus einem eigenen Ordner, auf Chinesisch und Englisch." },
+    speechLocalFolder: { title: "Ordner der lokalen Stimme", description: "Enthält breeze-server von Breeze-TTS-2.cpp, ein .gguf-Modell und .breeze-Stimmen in voices. Belegt im Betrieb etwa 3 GB Grafikspeicher und wird nach 10 Minuten ohne Vorlesen beendet." },
+    speechLocalVoice: { title: "Name der lokalen Stimme", description: "Ein Dateiname in voices ohne .breeze. Leer: der erste nach Namen." },
     speechPitch: { title: 'Stimmhöhe', description: (a: number, b: number, c: number) => `low, mid und high sind ${a}, ${b} und ${c} Hz; custom nimmt die eigene Höhe.` },
     speechPitchHz: { title: 'Eigene Höhe' },
     speechSpeed: { title: 'Sprechtempo', description: (a: number, b: number, c: number) => `Höchstens so viele Silben pro Sekunde: low, mid und high sind ${a}, ${b} und ${c}; custom nimmt das eigene Tempo. Langsamer als der Text, endet die Stimme nach ihm.` },

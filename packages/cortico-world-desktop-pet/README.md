@@ -133,6 +133,10 @@ Windows 上每 0.8 秒用 GDI 取一小块身体周围的屏幕像素来比,其�
 `speech.voice` 默认 `syllables`(短音节)。选 `stella` 时由 DeepSeek 的语音合成读出原文(`src/speech/deepseek-voice.ts`、`web/voice.js`),按字数收费，密钥由内嵌应用给(`DesktopPetAssembly.deepseekKey`):
 页面经 `POST /api/voice` 边收边放，气泡文字跟着声音出现；2.5 秒没有声音、被拒绝、没有密钥、应用语言不是中英日韩时，这一段改念短音节。密钥或余额被拒后 5 分钟内不再请求。
 最近 8 段语音留在内存里，同一句不重复收费；声音关着时不请求。播放期间送往识别的麦克风音频换成静音，「一直收音」时听不到自己说的话，也听不到使用者插话；按说话键立即停声。
+选 `local` 时由使用者自备的 [Breeze-TTS-2.cpp](https://github.com/HoppouAI/Breeze-TTS-2.cpp) 在本机合成(`src/speech/local-voice.ts`),支持应用语言为中文和英语。`speech.localFolder` 里要有
+`breeze-server`、一个 `.gguf` 模型(都往下找 3 层)和 `voices/*.breeze`;`speech.localVoice` 写声音的文件名(不含 `.breeze`),空着用按名称排在最前的一个。
+程序只监听 127.0.0.1 的空闲端口，文本编码器放在 CPU 上(`--te-cpu`),运行时约占 3GB 显存。使用者说话、打字、触碰或 `pet_say` 时启动,启动好之前念短音节；10 分钟没有念文字、换掉声音或关掉声音时结束。
+程序由子进程 `local-voice-child.ts` 看管，bot 进程无论怎样退出，它都跟着结束。程序自己退出后 5 分钟内不再启动，「试听」会立即重试。
 
 打字框可以附文件:拖到桌宠页上、粘贴或点回形针,每条消息 3 个,页面经 `POST /api/document` 交给 World,按内容认类型(PDF、doc、docx、ppt、pptx、UTF-8/UTF-16/GB 18030 文本)。
 文件放在 World 数据目录的 `documents/<id>/`(没给 `documentsDir` 时不收),留最近 30 个;识别成文字后删掉原件。发给 OCR 时文件名只留扩展名。

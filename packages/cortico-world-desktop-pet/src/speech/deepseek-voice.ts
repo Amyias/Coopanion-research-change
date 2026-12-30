@@ -33,6 +33,32 @@ export function spokenText(text: string): string {
   return /[\p{L}\p{N}]/u.test(said) && said.length <= TEXT_MAX ? said : '';
 }
 
+/** The last clips that came whole, so a line read again is not synthesized again. */
+export class VoiceClips {
+  private readonly clips = new Map<string, Buffer>();
+
+  get(id: string): AsyncIterable<Buffer> | null {
+    const kept = this.clips.get(id);
+    if (!kept) return null;
+    this.clips.delete(id);
+    this.clips.set(id, kept);
+    return (async function* () { yield kept; })();
+  }
+
+  /** `body` as it comes; throws when it breaks off or is empty, and keeps only what came whole. */
+  async* passOn(id: string, body: AsyncIterable<Uint8Array>): AsyncGenerator<Buffer> {
+    const parts: Buffer[] = [];
+    for await (const chunk of body) {
+      const part = Buffer.from(chunk);
+      parts.push(part);
+      yield part;
+    }
+    if (!parts.length) throw new VoiceError('failed', 'no audio');
+    this.clips.set(id, Buffer.concat(parts));
+    while (this.clips.size > CLIPS_KEPT) this.clips.delete(this.clips.keys().next().value!);
+  }
+}
+
 export interface DeepSeekVoiceOptions {
   /** The key, read at each use; empty when there is none. */
   key(): string;
@@ -41,7 +67,7 @@ export interface DeepSeekVoiceOptions {
 }
 
 export class DeepSeekVoice {
-  private readonly clips = new Map<string, Buffer>();
+  private readonly clips = new VoiceClips();
   private refusal: { key: string; until: number; message: string } | null = null;
 
   private readonly opts: DeepSeekVoiceOptions;
@@ -67,11 +93,7 @@ export class DeepSeekVoice {
     if (!said) throw new VoiceError('nothingToSay');
     const id = `${voice}\n${said}`;
     const kept = this.clips.get(id);
-    if (kept) {
-      this.clips.delete(id);
-      this.clips.set(id, kept);
-      return (async function* () { yield kept; })();
-    }
+    if (kept) return kept;
     const key = this.opts.key();
     if (!key) throw new VoiceError('noKey');
     const refused = this.refused(key);
@@ -93,19 +115,7 @@ export class DeepSeekVoice {
       this.refusal = { key, until: this.now() + REFUSED_MS, message };
       throw new VoiceError('refused', message);
     }
-    return this.passOn(id, res.body as unknown as AsyncIterable<Uint8Array>);
-  }
-
-  private async* passOn(id: string, body: AsyncIterable<Uint8Array>): AsyncGenerator<Buffer> {
-    const parts: Buffer[] = [];
-    for await (const chunk of body) {
-      const part = Buffer.from(chunk);
-      parts.push(part);
-      yield part;
-    }
-    if (!parts.length) throw new VoiceError('failed', 'no audio');
-    this.clips.set(id, Buffer.concat(parts));
-    while (this.clips.size > CLIPS_KEPT) this.clips.delete(this.clips.keys().next().value!);
+    return this.clips.passOn(id, res.body as unknown as AsyncIterable<Uint8Array>);
   }
 }
 

@@ -79,13 +79,20 @@ export const SPEECH_PITCH_MIN = 200, SPEECH_PITCH_MAX = 700;
 /** Most syllables a second at each step, and the range of a custom speed. */
 export const SPEECH_RATE = { low: 10, mid: 13, high: 16 } as const;
 export const SPEECH_RATE_MIN = 6, SPEECH_RATE_MAX = 20;
-/** What reads the bubbles: the bank's syllables, or a natural voice of DeepSeek's (src/speech/deepseek-voice.ts), charged by the character. */
-export const SPEECH_VOICES = ['syllables', ...NATURAL_VOICES] as const;
+/**
+ * What reads the bubbles: the bank's syllables, a natural voice of DeepSeek's (src/speech/deepseek-voice.ts), charged
+ * by the character, or `local`, a voice synthesized on this computer (src/speech/local-voice.ts).
+ */
+export const SPEECH_VOICES = ['syllables', ...NATURAL_VOICES, 'local'] as const;
 export type SpeechVoice = typeof SPEECH_VOICES[number];
 export interface SpeechSettings {
   /** Bubbles are read out in place of the babble. */
   enabled: boolean;
   voice: SpeechVoice;
+  /** The folder with breeze-server, its model and its voices, for `local`; '' = not set up. */
+  localFolder: string;
+  /** The voice in that folder's `voices`, by file name without `.breeze`; '' = the first by name. */
+  localVoice: string;
   /** Pitch and speed of the syllables. */
   pitch: SpeechLevel;
   pitchHz: number;
@@ -355,7 +362,7 @@ export const DESKTOP_PET_DEFAULTS: DesktopPetConfigSection = {
   roam: 'calm',
   sound: true,
   sounds: { move: true, touch: true, face: true, snore: true, talk: true, ui: true, alert: true, snoreSeconds: 0, panByPosition: true, volume: 100 },
-  speech: { enabled: false, voice: 'syllables', pitch: 'mid', pitchHz: SPEECH_PITCH_HZ.mid, speed: 'mid', unitsPerSecond: SPEECH_RATE.mid },
+  speech: { enabled: false, voice: 'syllables', localFolder: '', localVoice: '', pitch: 'mid', pitchHz: SPEECH_PITCH_HZ.mid, speed: 'mid', unitsPerSecond: SPEECH_RATE.mid },
   theme: 'dark',
   rememberPosition: false,
   petX: null,
@@ -459,6 +466,8 @@ export function desktopPetConfigGroups(language: Language = 'zh'): ConfigGroup[]
         [`${K}.sounds.panByPosition`]: { type: 'boolean', title: c.panByPosition.title, description: c.panByPosition.description, 'x-hot': true },
         [`${K}.speech.enabled`]: { type: 'boolean', title: c.speech.title, description: c.speech.description, 'x-hot': true },
         [`${K}.speech.voice`]: { type: 'string', title: c.speechVoice.title, enum: [...SPEECH_VOICES], description: c.speechVoice.description, 'x-hot': true },
+        [`${K}.speech.localFolder`]: { type: 'string', title: c.speechLocalFolder.title, description: c.speechLocalFolder.description, 'x-path': { kind: 'directory' }, 'x-hot': true },
+        [`${K}.speech.localVoice`]: { type: 'string', title: c.speechLocalVoice.title, description: c.speechLocalVoice.description, 'x-hot': true },
         [`${K}.speech.pitch`]: { type: 'string', title: c.speechPitch.title, enum: [...SPEECH_LEVELS], description: c.speechPitch.description(SPEECH_PITCH_HZ.low, SPEECH_PITCH_HZ.mid, SPEECH_PITCH_HZ.high), 'x-hot': true },
         [`${K}.speech.pitchHz`]: { type: 'integer', title: c.speechPitchHz.title, minimum: SPEECH_PITCH_MIN, maximum: SPEECH_PITCH_MAX, 'x-suffix': 'Hz', 'x-hot': true },
         [`${K}.speech.speed`]: { type: 'string', title: c.speechSpeed.title, enum: [...SPEECH_LEVELS], description: c.speechSpeed.description(SPEECH_RATE.low, SPEECH_RATE.mid, SPEECH_RATE.high), 'x-hot': true },

@@ -212,6 +212,12 @@ const en: PetText = {
     language: "DeepSeek voices do not speak the current app language yet. Syllables are used for now.",
     refused: (why: string) => `DeepSeek refused the request (${why}). Check the key and the balance. Syllables are used for now.`,
     failed: (why: string) => `Could not get the voice: ${why}`,
+    local: {
+      noFolder: "No folder is set for the local voice. Syllables are used for now.",
+      missing: (what: string) => `${what} was not found in the folder. Syllables are used for now.`,
+      language: "The local voice speaks Chinese and English only. Syllables are used for now.",
+      stopped: (why: string) => `The local voice did not start or stopped (${why}). Syllables are used for now.`,
+    },
   },
   consent: {
     question: (items: string[]) => `Can I ${items.join(', ')}?`,
@@ -325,7 +331,9 @@ const en: PetText = {
     snoreSeconds: { title: 'Snore length', suffix: 's', description: "In each sleep the pet goes quiet after snoring this long; the z's keep floating. 0 = snore until waking." },
     panByPosition: { title: 'Pan by position', description: 'Sounds lean toward the side Coo stands on; off, they play centered.' },
     speech: { title: 'Speech', description: 'Reads out a syllable as each character appears in a bubble, in place of the Talking babble; silent while Talking sounds are off.' },
-    speechVoice: { title: "Voice", description: "syllables reads short syllables, free of charge. stella is a female DeepSeek voice that reads the actual text in Chinese, English, Japanese and Korean; it is charged by the character and uses the chat DeepSeek key. Syllables take over whenever it cannot read." },
+    speechVoice: { title: "Voice", description: "syllables reads short syllables, free of charge. stella is a female DeepSeek voice that reads the actual text in Chinese, English, Japanese and Korean; it is charged by the character and uses the chat DeepSeek key. Syllables take over whenever it cannot read. local synthesizes speech on this computer from a folder you provide, in Chinese and English." },
+    speechLocalFolder: { title: "Local voice folder", description: "Holds breeze-server of Breeze-TTS-2.cpp, a .gguf model and .breeze voices in voices. Uses about 3 GB of video memory while it runs and closes after 10 minutes without reading." },
+    speechLocalVoice: { title: "Local voice name", description: "A file name in voices, without .breeze. Empty: the first by name." },
     speechPitch: { title: 'Speech pitch', description: (a: number, b: number, c: number) => `low, mid and high are ${a}, ${b} and ${c} Hz; custom uses the custom pitch.` },
     speechPitchHz: { title: 'Custom pitch' },
     speechSpeed: { title: 'Speech speed', description: (a: number, b: number, c: number) => `Most syllables a second: low, mid and high are ${a}, ${b} and ${c}; custom uses the custom speed. Slower than the text, the voice ends after the text has finished.` },

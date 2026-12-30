@@ -40,6 +40,7 @@ import { capFor, cutChars, petText, type PetText } from './i18n/index.ts';
 import { SpeechText, speechTextSteps } from './speech/index.ts';
 import { DOCUMENT_MAX_BYTES, Documents, type DocumentInfo } from './documents.ts';
 import { DeepSeekVoice, VoiceError, speaksLanguage, voiceCharSeconds, type NaturalVoice } from './speech/deepseek-voice.ts';
+import { LocalVoice, type LocalVoiceSettings } from './speech/local-voice.ts';
 import { PetServer, type PageMessage } from './server.ts';
 import { StatusTracker, type DescribeTool } from './status.ts';
 import { WindowHost, resolveHostCommand } from './window-host.ts';
@@ -124,6 +125,8 @@ const PREFS_SYNC_MS = 150;
 const LENT_KEY_MS = 2000;
 /** How long the settings page's try waits for the natural voice. */
 const VOICE_TRY_MS = 15_000;
+/** As VOICE_TRY_MS for the local voice, whose program may first load its model from a slow disk. */
+const LOCAL_VOICE_TRY_MS = 120_000;
 /** Talk-key polling interval: well under the shortest key tap. */
 const HOTKEY_POLL_MS = 30;
 /**
@@ -436,6 +439,7 @@ export class DesktopPetWorld implements World {
   private readonly documents: Documents | null;
   /** The natural voice that can take the syllables' place. */
   private readonly naturalVoice: DeepSeekVoice;
+  private readonly localVoice: LocalVoice;
   /** DeepSeek's key as last read (`lentKey`). */
   private keyRead = { value: '', at: -Infinity };
   private windowHost: WindowHost | null = null;
@@ -587,6 +591,7 @@ export class DesktopPetWorld implements World {
       dir: documentsDir, key: () => this.opts.deepseekKey?.() ?? '', baseUrl: this.opts.deepseekTools, text: () => this.t.documents,
     }) : null;
     this.naturalVoice = new DeepSeekVoice({ key: () => this.opts.deepseekKey?.() ?? '', baseUrl: this.opts.deepseekTools });
+    this.localVoice = new LocalVoice({ log: () => this.log });
     this.server = new PetServer({
       port: () => this.cfg.port,
       webDir: WEB_DIR,
@@ -612,7 +617,7 @@ export class DesktopPetWorld implements World {
       voice: (text, signal) => {
         const voice = this.voiceInForce();
         if (!voice) throw new VoiceError('noKey');
-        return this.naturalVoice.open(voice, text, signal);
+        return voice === 'local' ? this.localVoice.open(text, signal) : this.naturalVoice.open(voice, text, signal);
       },
     });
   }
@@ -895,6 +900,7 @@ export class DesktopPetWorld implements World {
     this.chat.closeAll('stopped');
     this.sayImages.clear();
     await this.windowHost?.stop();
+    await this.localVoice.stop();
     await this.funasr?.stop();
     await this.whisper?.stop();
     await this.system?.stop();
@@ -1096,7 +1102,7 @@ export class DesktopPetWorld implements World {
   /* ---------- the natural voice ---------- */
 
   /** The natural voice picked for the speech; null with the syllables picked. */
-  private voicePicked(): NaturalVoice | null {
+  private voicePicked(): NaturalVoice | 'local' | null {
     const { voice } = this.cfg.speech;
     return voice === undefined || voice === 'syllables' ? null : voice;
   }
@@ -1111,6 +1117,11 @@ export class DesktopPetWorld implements World {
   /** Why the picked voice cannot read now, in the app language; the syllables read meanwhile. */
   private voiceProblem(): string | null {
     const t = this.ui.naturalVoice;
+    if (this.voicePicked() === 'local') {
+      const why = this.localVoice.problem(this.appLanguage, this.localVoiceSettings());
+      if (!why) return null;
+      return why.kind === 'missing' ? t.local.missing(why.what) : why.kind === 'stopped' ? t.local.stopped(why.message) : t.local[why.kind];
+    }
     if (!speaksLanguage(this.appLanguage)) return t.language;
     const key = this.lentKey();
     if (!key) return t.noKey;
@@ -1119,9 +1130,29 @@ export class DesktopPetWorld implements World {
   }
 
   /** The natural voice reading the bubbles; null while the syllables do. */
-  private voiceInForce(): NaturalVoice | null {
+  private voiceInForce(): NaturalVoice | 'local' | null {
     const voice = this.cfg.speech.enabled ? this.voicePicked() : null;
-    return voice && this.voiceProblem() === null ? voice : null;
+    return voice && this.voiceProblem() === null && (voice !== 'local' || this.localVoice.ready) ? voice : null;
+  }
+
+  private localVoiceSettings(): LocalVoiceSettings {
+    return { folder: this.cfg.speech.localFolder ?? '', voice: this.cfg.speech.localVoice ?? '' };
+  }
+
+  /** The local voice is picked and its line would be heard. */
+  private localVoiceWanted(): boolean {
+    return this.voicePicked() === 'local' && this.cfg.speech.enabled && this.cfg.sound && this.cfg.sounds.talk;
+  }
+
+  private configureLocalVoice(): void {
+    this.localVoice.configure(this.localVoiceWanted() ? this.localVoiceSettings() : null);
+  }
+
+  /** The person did something Coo may answer, or Coo speaks: the local voice's program starts, or stays, for the lines to come. */
+  private warmVoice(): void {
+    if (!this.localVoiceWanted() || !this.onDesktop || this.voiceProblem() !== null) return;
+    this.configureLocalVoice();
+    this.localVoice.warm();
   }
 
   /** Coo says a line in the picked voice; throws with the reason when the API does not read it. The page plays the clip kept here. */
@@ -1130,12 +1161,20 @@ export class DesktopPetWorld implements World {
     if (!this.onDesktop) throw new Error(t.notShown);
     this.keyRead.at = -Infinity;
     this.naturalVoice.forgetRefusal();
+    this.localVoice.forgetFailure();
+    // a setting saved just now
+    this.syncPrefs();
     const problem = voice && this.voiceProblem();
     if (problem) throw new Error(problem);
     const text = t.sample(this.botName());
     if (voice) {
-      try { for await (const _ of await this.naturalVoice.open(voice, text, AbortSignal.timeout(VOICE_TRY_MS))); }
-      catch (err) { throw new Error(err instanceof VoiceError && err.problem === 'refused' ? t.refused(err.message) : t.failed(err instanceof Error ? err.message : String(err))); }
+      try {
+        if (voice === 'local') await this.localVoice.start(AbortSignal.timeout(LOCAL_VOICE_TRY_MS));
+        const signal = AbortSignal.timeout(VOICE_TRY_MS);
+        for await (const _ of await (voice === 'local' ? this.localVoice.open(text, signal) : this.naturalVoice.open(voice, text, signal)));
+        // the page is told the voice is there before the line that uses it
+        this.syncPrefs();
+      } catch (err) { throw new Error(err instanceof VoiceError && err.problem === 'refused' ? t.refused(err.message) : t.failed(err instanceof Error ? err.message : String(err))); }
     }
     this.server.sendPet({ t: 'say', id: nextId('s'), beats: [{ text, actions: [], anchors: [] }] });
   }
@@ -1253,6 +1292,7 @@ export class DesktopPetWorld implements World {
   /** Config is a live object edited by the console; changes reach the pages within PREFS_SYNC_MS. */
   private syncPrefs(): void {
     this.followFigure();
+    this.configureLocalVoice();
     this.segmenter.configure(this.segmentConfig());
     if (!this.holdPreRollEnabled()) this.holdPreRoll.length = 0;
     if (this.captureEnabled && !this.cfg.asr.enabled) this.discardSpeech();
@@ -1763,6 +1803,7 @@ export class DesktopPetWorld implements World {
   ): Promise<EventEnvelope | null> {
     const host = this.host;
     if (!host) return null;
+    if (trigger !== 'piggyback') this.warmVoice();
     try {
       const e = await host.pushEvent({ type, source: this.id, senderKey, ts: nowIso(this.opts.timezone), text: this.stamp() + text, ...extra }, { trigger });
       const item = chatItem(e);
@@ -2488,6 +2529,7 @@ export class DesktopPetWorld implements World {
     const { beats, dropped } = parseScript(script, this.vocab());
     const spoken = beats.some((b) => b.text || b.actions.length || b.anchors.length);
     if (!spoken && shown.blobs.length === 0) return { text: this.t.sayEmpty, failed: true };
+    this.warmVoice();
     const id = nextId('s');
     // pictures reach the bubble too, and the chat page keeps them whether or not a window is attached
     const images = this.rememberSayImages(shown.blobs);

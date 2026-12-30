@@ -211,6 +211,12 @@ export default {
     language: "DeepSeek 的声音还不会说当前的应用语言。现在念短音节。",
     refused: (why: string) => `DeepSeek 拒绝了请求（${why}），请检查 Key 和余额。现在念短音节。`,
     failed: (why: string) => `没能取得语音：${why}`,
+    local: {
+      noFolder: "还没有填写本机语音的文件夹。现在念短音节。",
+      missing: (what: string) => `文件夹里没有找到 ${what}。现在念短音节。`,
+      language: "本机语音只会说中文和英语。现在念短音节。",
+      stopped: (why: string) => `本机语音没能启动或中途停止（${why}）。现在念短音节。`,
+    },
   },
 
   /** 桌宠想改设置、要先征得同意时的气泡:问句、三个按钮,以及每项改动的说法 */
@@ -326,7 +332,9 @@ export default {
     snoreSeconds: { title: '呼噜时长', suffix: '秒', description: '每次睡着后打这么久呼噜就安静下来，Z 照样飘；0 = 一直打到醒。' },
     panByPosition: { title: '按位置分配左右声道', description: '声音偏向 Coo 所在的一侧，关闭后居中播放。' },
     speech: { title: '说话声', description: '开启后气泡逐字冒出时念出音节，代替「说话」类的叽咕声；「说话」类关掉时也不出声。' },
-    speechVoice: { title: "声音", description: "syllables 念短音节，免费；stella 是 DeepSeek 的女声「海星」，读出原文，按字数收费，使用聊天的 DeepSeek Key，会说中文、英语、日语和韩语。没能读出时改念短音节。" },
+    speechVoice: { title: "声音", description: "syllables 念短音节，免费；stella 是 DeepSeek 的女声「海星」，读出原文，按字数收费，使用聊天的 DeepSeek Key，会说中文、英语、日语和韩语。没能读出时改念短音节。local 在这台电脑上合成语音，需要自备文件夹，会说中文和英语。" },
+    speechLocalFolder: { title: "本机语音文件夹", description: "装有 Breeze-TTS-2.cpp 的 breeze-server、一个 .gguf 模型，以及 voices 里的 .breeze 声音。运行时约占 3GB 显存，10 分钟没有念文字时关闭。" },
+    speechLocalVoice: { title: "本机语音的声音", description: "voices 里的文件名，不含 .breeze；留空时用按名称排在最前的一个。" },
     speechPitch: { title: '说话声音高', description: (a: number, b: number, c: number) => `low、mid、high 依次为 ${a}、${b}、${c} Hz；custom 用自定义音高。` },
     speechPitchHz: { title: '自定义音高' },
     speechSpeed: { title: '说话声语速', description: (a: number, b: number, c: number) => `每秒最多念几个音节：low、mid、high 依次为 ${a}、${b}、${c}；custom 用自定义语速。比文字慢时，声音在文字打完后才念完。` },
