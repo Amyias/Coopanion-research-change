@@ -112,6 +112,8 @@ export function createVoice(sfx, {
 
   return {
     configure(enabled) { on = enabled; if (!on) drop(); },
+    /** A text begun now would be read: the voice is picked and can be heard. */
+    get reads() { return on && Boolean(sfx.output('talk')); },
     /** The bubble starts on `text`, with `after` to follow it; false = the voice does not read now. */
     begin(text, after = '') {
       if (!on || !sfx.output('talk')) { drop(); return false; }

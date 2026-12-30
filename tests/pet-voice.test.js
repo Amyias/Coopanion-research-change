@@ -38,6 +38,7 @@ const LINE = '今天天气很好我们出去走走吧';
 describe('the natural voice in the page', () => {
   it('waits for the audio, then writes the text out as it is heard and finishes with it', async () => {
     const r = rig();
+    expect(r.voice.reads).toBe(true);
     expect(r.voice.begin(LINE)).toBe(true);
     expect(r.voice.pace()).toBe(0);
     await r.flush();

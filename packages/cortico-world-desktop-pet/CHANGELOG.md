@@ -1,5 +1,7 @@
 ## Unreleased
 
+- The bubble's opening sound is left out while a natural voice reads (`speech.voice` other than `syllables`): the voice begins a moment later, so the sound stood alone before every line.
+- `speech.voice: local` is called Dream Loom (织梦机) in the interface; the configuration keys stay.
 - Computer use: a screenshot is scaled to at most 1720×1024 (1280×800 before), and the environment prompt asks the bot to zoom in before repeating or acting on text from the screen, to trust the zoomed image over the whole screenshot, and to say what it cannot read instead of guessing.
 - `asr.api.service`: `deepseek` sends each sentence to DeepSeek's speech recognition with the key from `DesktopPetAssembly.deepseekKey`; `openai`, the default, is the OpenAI-compatible service as before. The voice panel lists both as engines; `asr.engine` is `api` for both.
 - Files: a PDF, Word, PowerPoint or plain text file dropped on the pet page, pasted into the typing box or picked with its paper clip goes to the bot with the message, by name and id; the tool `read_document` reads it. Text is read in the World; the others go to DeepSeek's OCR when first read, with the key from `DesktopPetAssembly.deepseekKey`, and the recognized pages are kept in `documents/` in the World's data directory. A file dropped on the page no longer opens in its place.

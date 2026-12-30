@@ -808,6 +808,9 @@ function bubbleRect() {
   return { left, top, right, bottom, x: left, y: top, width: right - left, height: bottom - top };
 }
 
+/** The sound of a bubble with text opening; a natural voice begins a moment later, and the sound would stand alone before every line. */
+function popBubble() { if (!speech.natural) sfx.pop(); }
+
 function startItem(it) {
   item = it;
   if (it.kind === 'say' || it.kind === 'ask') answerLines(it);
@@ -816,7 +819,7 @@ function startItem(it) {
     openBubble('ask', `${sideColumn(t('bubble.close'))}<p class="b-text"></p><div class="b-opts" hidden></div>`);
     bubble.querySelector('.b-close').addEventListener('click', () => dismissAsk());
     it.text = it.question; it.shown = 0; it.acc = 0; it.optsShown = false;
-    if (!it.confirm) sfx.pop();
+    if (!it.confirm) popBubble();
     else {
       sfx.alert();
       // the bubble stays where it opened while Coo moves; the World counts the wait from now
@@ -917,7 +920,7 @@ function stepDialog(dt) {
       if (b.text || it.images.length) {
         it.imageIndex = clampIndex(it.imageIndex ?? 0, it.images.length);
         openBubble('say', `<p class="b-text"></p>` + (it.images.length ? carouselHtml(it.images, it.imageIndex, t) : ''));
-        if (b.text) { fitLine(b.text); sfx.pop(); }
+        if (b.text) { fitLine(b.text); popBubble(); }
       } else { bubble.hidden = true; }
       return;
     }

@@ -199,6 +199,8 @@ export function createSpeech(sfx, {
       if (n === null) { const t = read; read = null; beginUnits(t); }
       return n;
     },
+    /** A natural voice reads the next text. */
+    get natural() { return voice.reads; },
     /** The natural voice can be heard. */
     get sounding() { return voice.sounding; },
     /** Character `i` of the text just appeared; false = speech cannot play now, babble instead. */

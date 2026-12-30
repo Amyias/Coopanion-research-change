@@ -212,6 +212,17 @@ describe('hovering a timed bubble', () => {
 });
 
 describe('a natural voice reading a bubble', () => {
+  it('opens a bubble with its sound for the syllables, and without it when a natural voice is about to read', () => {
+    for (const natural of [false, true]) {
+      let pops = 0;
+      const p = page({ sfx: { pop: () => { pops++; } }, speech: { natural } });
+      p.onOrder({ t: 'say', id: 's1', beats: [{ text: '早上好', actions: [], anchors: [] }] });
+      p.step(.1);
+      expect(p.bubble.hidden).toBe(false);
+      expect(pops).toBe(natural ? 0 : 1);
+    }
+  });
+
   it('writes the text out as far as it was heard, and goes on to the next bubble soon after its end', () => {
     let heard = 0;
     const begun = [];
