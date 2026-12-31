@@ -1,7 +1,8 @@
 ## Unreleased
 
+- With a natural voice picked, the cues of listening (the tap before the talk key, start, heard) and of sending a text or an answer are left out: the reply follows within a second or so, and they sounded as a beep before every line.
 - `speech.voice: local`: the program starts as soon as the voice is picked, and until it answers the bubbles are written out without a sound, where the syllables read before (`speech.starting` in the page's prefs).
-- The tones of faces and gestures are left out while a natural voice reads a line, as the bubble's opening sound already was.
+- With a natural voice picked, the tones of faces are left out, and those of gestures while a bubble is up, as the bubble's opening sound already was.
 - `speech.voice: local`: the `pet` panel's `installLoom` downloads breeze-server and the Breeze TTS 2 model (`src/runtime/loom.ts`, Windows and Linux x64), `cancelLoom` stops it, and the next one goes on from there. The Habits page shows the model's licence (`loomLicense`) and asks first. An empty `speech.localFolder` means this download.
 - The bubble's opening sound is left out while a natural voice reads (`speech.voice` other than `syllables`): the voice begins a moment later, so the sound stood alone before every line.
 - `speech.voice: local` reads with a voice that comes with the package, `daily`, when the folder has none of its own: from jingjing-voice by 萌音nya, for non-commercial use only (`src/speech/voices/CREDITS.md`).

@@ -810,9 +810,11 @@ function bubbleRect() {
 
 /** The sound of a bubble with text opening; a natural voice begins a moment later, and the sound would stand alone before every line. */
 function popBubble() { if (!speech.natural) sfx.pop(); }
-/** A sound of the body's. The tones of its faces and gestures are left out of a line a natural voice reads, as the bubble's is. */
+/** A cue of the person talking to Coo: heard, typed or answered. The reply follows within a second or so: with a natural voice it would be a beep before every line. The bubbles show the same. */
+function talkCue(name) { if (!speech.natural) sfx[name](); }
+/** A sound of the body's. With a natural voice the tones of its faces are left out, also between lines, where they come just before a reply, and those of its gestures while a bubble is up. */
 function bodySound(name, kind, ...args) {
-  if (speech.natural && (kind === 'face' || kind === 'move') && item && item.kind !== 'dialog') return;
+  if (speech.natural && item?.kind !== 'dialog' && (kind === 'face' || (kind === 'move' && item))) return;
   sfx.play(name, kind, ...args);
 }
 
@@ -1057,7 +1059,7 @@ function answer(node, a) {
   const it = item;
   if (!it || it.kind !== 'ask' || it.answered) return;
   it.answered = true;
-  sfx.select();
+  talkCue('select');
   node.classList.add('chosen');
   bubble.querySelectorAll('.b-opt, .b-own').forEach((n) => { if (n !== node) n.classList.add('dim'); });
   send(it.confirm ? { t: 'confirmed', id: it.id, index: a.index } : { t: 'answer', askId: it.id, ...a });
@@ -1630,7 +1632,7 @@ function openInput() {
     if (it.pending || (!v && !it.images.length && !it.files.length)) return;
     if (capped()) { shake(form); return; }
     send({ t: 'text', text: v, ...(it.images.length ? { images: it.images.map(({ mime, base64, name }) => ({ mime, base64, name })) } : {}), ...(it.files.length ? { documents: it.files.map((f) => f.id) } : {}) });
-    sfx.select(); body?.cue('cheer');
+    talkCue('select'); body?.cue('cheer');
     closeBubble();
     if (prefs.saidBubbles) addLine('type', [v, ...it.files.map((f) => `📄 ${f.name}`)].filter(Boolean).join('\n'), false, { images: it.images.length });
   });
@@ -1659,12 +1661,12 @@ function onListen(m) {
   // the quick tap before a talk key is held: Coo perks up, and the hold that follows starts listening
   if (m.phase === 'ready') {
     if (listen.phase) return;
-    sfx.tick();
+    talkCue('tick');
     body?.cue('perk');
     return;
   }
   if (m.phase === 'start') {
-    if (!listen.phase) sfx.listenStart();
+    if (!listen.phase) talkCue('listenStart');
     listen.phase = 'hearing';
     setBody({ listening: true });
     showHeard();
@@ -1690,7 +1692,7 @@ function onListen(m) {
     endListen();
     settleLine(line, m.text || '');
     if (!prefs.saidBubbles) fadeLine(line);
-    sfx.listenEnd();
+    talkCue('listenEnd');
     body?.cue('heard');
   } else if (m.phase === 'none') {
     if (listen.line) dropLine(listen.line);
@@ -2279,7 +2281,7 @@ function wireVoiceTool(b) {
       endHold();
       hold.sent = true;
       send({ t: 'commit' });
-      sfx.select();
+      talkCue('select');
       b.classList.remove('sent'); void b.offsetWidth; b.classList.add('sent');
     }, HOLD_TO_SEND);
   });

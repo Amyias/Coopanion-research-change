@@ -223,15 +223,24 @@ describe('a natural voice reading a bubble', () => {
     }
   });
 
-  it('leaves the tones of faces and gestures out of the line it reads, not those of a touch or without a line', () => {
+  it('leaves out the tones of faces, and of gestures during a line, not those of a touch', () => {
     for (const natural of [false, true]) {
       const played = [];
       const p = page({ sfx: { play: (name) => played.push(name) }, speech: { natural } });
       const all = () => { p.bodySound('happy', 'face'); p.bodySound('jump', 'move'); p.bodySound('purr', 'touch'); return played.splice(0); };
-      expect(all()).toEqual(['happy', 'jump', 'purr']);
+      expect(all()).toEqual(natural ? ['jump', 'purr'] : ['happy', 'jump', 'purr']);
       p.onOrder({ t: 'say', id: 's', beats: [{ text: '早上好' }] });
       p.step(.1);
       expect(all()).toEqual(natural ? ['purr'] : ['happy', 'jump', 'purr']);
+    }
+  });
+
+  it('leaves out the cues of talking to Coo while a natural voice is picked', () => {
+    for (const natural of [false, true]) {
+      const played = [], cue = (name) => () => played.push(name);
+      const p = page({ sfx: { tick: cue('tick'), listenStart: cue('listenStart'), listenEnd: cue('listenEnd') }, speech: { natural } });
+      for (const m of [{ phase: 'ready' }, { phase: 'start' }, { phase: 'heard', text: '早上好' }]) p.onOrder({ t: 'listen', ...m });
+      expect(played).toEqual(natural ? [] : ['tick', 'listenStart', 'listenEnd']);
     }
   });
 
